@@ -45,6 +45,28 @@ fieldset label:has(:checked) canvas { opacity: 1; transform: none; box-shadow: 0
 fieldset label:has(:checked) span { opacity: 1; font-weight: 600; }
 fieldset label:has(:focus-visible) { outline: 2px solid var(--paper); outline-offset: 6px; border-radius: 12px; }
 
+#mine { display: flex; align-items: center; gap: 14px; width: 100%; padding: 9px 12px; margin-bottom: 20px; border-radius: 16px; background: rgba(248, 243, 232, .1); text-align: left; }
+#mine:hover { background: rgba(248, 243, 232, .16); }
+#mine > :first-child, #mineFace { flex: none; width: 48px; height: 48px; border-radius: 50%; }
+#plus { display: grid; place-items: center; background: var(--paper); color: var(--ink); }
+#mine strong { display: block; font-size: 16px; }
+#mineText { font-size: 13px; font-weight: 400; color: rgba(248, 243, 232, .84); }
+#looks { display: grid; grid-template-columns: 1fr 1fr; margin: 0 0 16px; border-radius: 14px; overflow: hidden; background: #46507c; }
+#looks canvas { width: 100%; aspect-ratio: 1.15; object-fit: cover; }
+#make fieldset { display: grid; grid-template-columns: repeat(6, 1fr); margin: 0 -6px 14px; }
+#make legend { padding: 0 6px 6px; color: var(--soft); }
+#make fieldset label { min-width: 0; min-height: 44px; margin: 0; padding: 0; display: grid; justify-items: center; align-content: center; gap: 4px; color: var(--ink); }
+#make fieldset span { position: static; translate: none; opacity: 1; font-weight: 400; }
+#make fieldset i { width: 32px; height: 32px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--line); }
+#make label:has(:checked) i { box-shadow: inset 0 0 0 1px var(--line), 0 0 0 2px var(--paper), 0 0 0 4px var(--berry); }
+#make label:has(:checked) span { font-weight: 600; color: var(--berry); }
+#patterns label { border-radius: 12px; }
+#patterns label:has(:checked) { background: rgba(140, 35, 56, .1); }
+#make label:has(:focus-visible) { outline-color: var(--berry); outline-offset: 2px; }
+#make small { margin: 14px 0 0; }
+#make small a { color: var(--berry); }
+#nope { margin: -8px 0 14px; color: var(--berry); font-size: 14px; }
+
 #bottom { position: fixed; left: 0; right: 0; bottom: 0; padding: 72px 18px calc(8px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; text-align: center; pointer-events: none; background: linear-gradient(transparent, rgba(var(--night), .78) 70%); }
 #bottom :is(button, a) { pointer-events: auto; }
 #hint { margin: 0 0 12px; min-height: 22px; font-size: 14px; }
@@ -96,7 +118,7 @@ dialog .main:hover { background: #76192d; }
   #intro > * { width: 100%; margin-inline: 0; }
   h1 { font-size: 60px; }
 }
-@media (max-height: 640px) { h1 { font-size: 32px; } #rule { margin-bottom: 14px; } fieldset { margin-bottom: 14px; } dialog textarea { height: 108px; } }
+@media (max-height: 640px) { #rule { display: none; } #mine { margin-bottom: 12px; padding: 6px 10px; } h1 { font-size: 32px; } #rule { margin-bottom: 14px; } fieldset { margin-bottom: 14px; } dialog textarea { height: 108px; } }
 @media (prefers-reduced-motion: reduce) { *, dialog[open] { animation: none; transition: none; } }
 [hidden] { display: none !important; }
 </style>
@@ -108,7 +130,11 @@ dialog .main:hover { background: #76192d; }
 <form id="intro">
   <h1>고양이 마을</h1>
   <p id="rule">큰 트리에 소원 편지를 걸고 가세요.<br>팔로워가 한 명 늘면 고양이가 한 마리 이사 와요.</p>
-  <fieldset id="coats"><legend>어떤 고양이로 걸어 볼까요?</legend></fieldset>
+  <button id="mine" type="button">
+    <span id="plus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><canvas id="mineFace" hidden></canvas>
+    <span><strong id="mineName">내 고양이 만들기</strong><span id="mineText">이름, 털색, 무늬, 꼬리색을 골라요</span></span>
+  </button>
+  <fieldset id="coats"><legend>마을 고양이로 걷기</legend></fieldset>
   <fieldset id="guests" hidden><legend>초대받은 고양이</legend></fieldset>
   <button class="main">마을 들어가기</button>
 </form>
@@ -126,6 +152,21 @@ dialog .main:hover { background: #76192d; }
   <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M5.600 18.400L7 17M17 7l1.400-1.400"/></svg>
   <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></svg>
 </button>
+<dialog id="make" aria-labelledby="makeTitle">
+  <form>
+    <h2 id="makeTitle">내 고양이</h2>
+    <div id="looks" aria-hidden="true"><canvas id="front"></canvas><canvas id="back"></canvas></div>
+    <label>이름<input name="name" maxlength="10" autocomplete="off" required></label>
+    <p id="nope" role="alert" hidden>이름을 1자에서 10자까지 적어 주세요. @는 쓸 수 없어요.</p>
+    <fieldset id="furs"><legend>털색</legend></fieldset>
+    <fieldset id="patterns"><legend>무늬</legend></fieldset>
+    <fieldset id="marks"><legend>무늬색</legend></fieldset>
+    <fieldset id="tails"><legend>꼬리색</legend></fieldset>
+    <button class="main">이 고양이로 걷기</button>
+    <small>내 화면에만 보여요. 모두가 보는 마을에 살게 하려면 <a href="https://www.instagram.com/maeumkkuk/reel/DhU2epuRcda/" target="_blank" rel="noopener">릴스 댓글</a>에 이름과 생김새를 적어 주세요.</small>
+    <button type="button" class="x" aria-label="닫기" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </form>
+</dialog>
 <dialog id="write" aria-labelledby="writeTitle">
   <form>
     <h2 id="writeTitle">소원 편지</h2>
@@ -148,6 +189,6 @@ dialog .main:hover { background: #76192d; }
   <button type="button" class="x" aria-label="닫기" data-close autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </dialog>
 <!-- main.js를 고쳐 올릴 때마다 v를 바꿔요. 안 바꾸면 다녀간 사람에게 10분쯤 예전 화면이 섞여 보여요 -->
-<script type="module" src="./main.js?v=2"></script>
+<script type="module" src="./main.js?v=3"></script>
 </body>
 </html>

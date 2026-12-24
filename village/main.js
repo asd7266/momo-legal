@@ -3,6 +3,7 @@ import { catGeometry, createVillage, COATS, TREE_R, WORLD_R, heightAt, smooth } 
 import { createTree, TREE_H } from "./tree.js";
 import { createXmas } from "./xmas.js";
 import { readGuests } from "./guests.js";
+import { createMyCat } from "./mycat.js";
 import { clockText, gatherAt, nextSky, sunAt } from "./clock.js";
 import { addWish, CAT_WISHES, isMine, loadWishes, MAX_BODY, removeWish, reportWish } from "./wishes.js";
 
@@ -71,14 +72,15 @@ async function loadGuests() {
 }
 
 // 고를 고양이의 얼굴 사진. 마을 화면에 한 장씩 그린 다음 바로 옮겨 담아요
-const SHOT = 192, studio = new THREE.Scene(), lens = new THREE.PerspectiveCamera(24, 1, 0.1, 50);
+const SHOT = 256, studio = new THREE.Scene(), lens = new THREE.PerspectiveCamera(24, 1, 0.1, 50);
 const model = new THREE.Mesh(undefined, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }));
 const lampA = new THREE.DirectionalLight(0xffeedd, 3.2), lampB = new THREE.DirectionalLight(0x9db8ff, 1.6);
-lampA.position.set(-3, 4, 5); lampB.position.set(4, 3, -2); model.rotation.y = -0.3;
+lampA.position.set(-3, 4, 5); lampB.position.set(4, 3, -2);
 studio.background = new THREE.Color(0x46507c); studio.add(model, lampA, lampB, new THREE.HemisphereLight(0xffffff, 0x8088aa, 2.1));
-function portrait(geometry) {
-  const cv = document.createElement("canvas"); cv.width = cv.height = SHOT;
-  model.geometry = geometry; lens.position.set(0, 1.7, 4.6); lens.lookAt(0, 1.38, 0);
+const VIEWS = { face: [1.7, 4.6, 1.38, -0.3], front: [1.5, 6.6, 1.0, -0.35], back: [1.5, 6.6, 1.0, Math.PI - 0.5] }; // 카메라 높이, 거리, 보는 높이, 고양이 방향
+function portrait(geometry, cv = document.createElement("canvas"), view = "face") {
+  const [y, z, at, turn] = VIEWS[view];
+  cv.width = cv.height = SHOT; model.geometry = geometry; model.rotation.y = turn; lens.position.set(0, y, z); lens.lookAt(0, at, 0);
   renderer.setPixelRatio(1); renderer.setSize(SHOT, SHOT, false); renderer.render(studio, lens);
   cv.getContext("2d").drawImage(renderer.domElement, 0, 0); resize();
   return cv;
@@ -100,9 +102,13 @@ mark.visible = false; village.scene.add(mark);
 $("intro").addEventListener("submit", (e) => {
   e.preventDefault();
   const coat = new FormData(e.target).get("coat");
-  me.mesh = coat.startsWith("guest:") ? village.takeGuest(Number(coat.slice(6))) : village.catMesh(coat);
-  $("intro").hidden = true; $("bottom").hidden = $("sky").hidden = false; say("바닥을 누르면 걸어가요. 밀면 둘러봐요.");
+  walkAs(coat.startsWith("guest:") ? village.takeGuest(Number(coat.slice(6))) : village.catMesh(coat));
 });
+function walkAs(mesh) {
+  me.mesh = mesh;
+  $("intro").hidden = true; $("bottom").hidden = $("sky").hidden = false; say("바닥을 누르면 걸어가요. 밀면 둘러봐요.");
+}
+if (!film) createMyCat(portrait, (cat) => { village.setGuests([...guests, cat]); walkAs(village.takeGuest(guests.length)); });
 
 const ray = new THREE.Raycaster(), pt = new THREE.Vector2(), fingers = new Map();
 let moved = 0, pinch = 0;
