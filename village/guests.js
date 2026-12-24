@@ -1,7 +1,7 @@
 // 댓글로 신청한 고양이 목록(guests.json)을 읽어요. 잘못 적은 고양이는 빼고 이유를 알려요
 export const MAX_GUESTS = 30;
-export const PATTERNS = { "없음": undefined, "줄무늬": "tabby", "삼색": "calico", "얼룩": "patch", "이마 줄": "stripe", "별": "star", "얼굴 얼룩": "face", "말리노이즈": "malinois", "턱시도": "tux", "볼터치": "blush", "카레 콧등": "curry", "우유 입가": "milk", "온몸 줄무늬": "tiger", "빡빡머리": "buzz" };
-export const ASKED = ["얼굴 얼룩", "말리노이즈", "턱시도", "볼터치", "카레 콧등", "우유 입가", "온몸 줄무늬", "빡빡머리"]; // 댓글로 신청한 고양이만 써요
+export const PATTERNS = { "없음": undefined, "줄무늬": "tabby", "삼색": "calico", "얼룩": "patch", "이마 줄": "stripe", "별": "star", "얼굴 얼룩": "face", "말리노이즈": "malinois", "턱시도": "tux", "볼터치": "blush", "카레 콧등": "curry", "우유 입가": "milk", "온몸 줄무늬": "tiger", "빡빡머리": "buzz", "눈썹 점": "brow", "센 눈썹": "tough" };
+export const ASKED = ["얼굴 얼룩", "말리노이즈", "턱시도", "볼터치", "카레 콧등", "우유 입가", "온몸 줄무늬", "빡빡머리", "눈썹 점", "센 눈썹"]; // 댓글로 신청한 고양이만 써요
 const HEX = /^#[0-9a-f]{6}$/i;
 const num = (hex) => parseInt(hex.slice(1), 16);
 const bright = (hex) => { const n = num(hex); return (n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11; };
@@ -11,6 +11,7 @@ function problem(g) {
   if (/@/.test(g.name)) return "name에 인스타 아이디를 넣지 않아요";
   if (!HEX.test(g.fur)) return 'fur는 "#ffffff"처럼 적어요';
   if (g.tail !== undefined && !HEX.test(g.tail)) return 'tail은 "#222222"처럼 적어요';
+  if (g.paws !== undefined && !HEX.test(g.paws)) return 'paws는 "#ffffff"처럼 적어요';
   if (g.pattern !== undefined && !Object.hasOwn(PATTERNS, g.pattern)) return `pattern은 ${Object.keys(PATTERNS).join(", ")} 중 하나예요`;
   if (g.resident !== undefined && typeof g.resident !== "boolean") return "resident는 true나 false예요";
   if (PATTERNS[g.pattern] && g.pattern !== "삼색" && !HEX.test(g.patternColor)) return 'patternColor를 "#d9803f"처럼 적어요';
@@ -31,7 +32,7 @@ export function readGuests(raw) {
     const kind = PATTERNS[g.pattern];
     guests.push({ name: g.name.trim(), resident: g.resident === true, spot: g.spot, css: g.fur, look: {
       fur: num(g.fur), kind, tail: num(g.tail ?? g.fur), mark: kind && g.patternColor ? num(g.patternColor) : undefined,
-      eyes: g.eyes?.map(num), scarf: g.scarf && num(g.scarf), camera: g.camera, hat: g.hat, ink: bright(g.fur) < 90 ? 0xf4efe8 : undefined, // 어두운 고양이는 눈이 밝아야 보여요
+      eyes: g.eyes?.map(num), scarf: g.scarf && num(g.scarf), camera: g.camera, paws: g.paws && num(g.paws), hat: g.hat, ink: bright(g.fur) < 90 ? 0xf4efe8 : undefined, // 어두운 고양이는 눈이 밝아야 보여요
     } });
   });
   guests.sort((a, b) => b.resident - a.resident); // 해돋이 때 주민이 의자에 먼저 앉아요
