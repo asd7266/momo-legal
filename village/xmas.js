@@ -1,9 +1,27 @@
-// 크리스마스 마을 꾸미기: 가로등, 전구 줄, 화단, 모닥불, 장터, 하늘을 나는 썰매. 릴스 화면에는 쓰지 않아요.
+// 크리스마스 마을 꾸미기: 가로등, 전구 줄, 화단, 장터, 하늘을 나는 썰매. 릴스 화면에는 쓰지 않아요.
 import * as THREE from "./three.min.js";
 import { catGeometry, glowTexture, heightAt, HAT, MOMO, COATS, part, rand, selfLit } from "./village.js";
 
 const WARM = 0xffc46b, PARTY = [0xffd27a, 0xff5a4a, 0xffd27a, 0x6fe08a, 0xffd27a, 0x5ab4ff, 0xffd27a, 0xff7ac0];
 const LAMP_H = 3.5;
+
+// 전구 빛 번짐. list는 [x, y, z, 색, 크기]이거나 position, color, big을 채운 모양이에요
+export function addHalos(scene, glow, list, blending = THREE.AdditiveBlending) {
+  let geo = list;
+  if (Array.isArray(list)) {
+    const c = new THREE.Color(), f = (a, n) => new THREE.Float32BufferAttribute(a, n);
+    geo = new THREE.BufferGeometry().setAttribute("position", f(list.flatMap((b) => b.slice(0, 3)), 3)).setAttribute("color", f(list.flatMap((b) => c.set(b[3]).toArray()), 3)).setAttribute("big", f(list.map((b) => b[4]), 1));
+  }
+  const mat = new THREE.PointsMaterial({ map: glow, size: 1, vertexColors: true, transparent: true, depthWrite: false, blending });
+  mat.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace("uniform float size;", "uniform float size; attribute float big;").replace("gl_PointSize = size;", "gl_PointSize = size * big;"); };
+  const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; scene.add(pts); return pts;
+}
+// 눈 위에 고인 빛. list는 [x, z, 너비]
+export function addPools(scene, glow, list) {
+  const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glow, color: 0xffa24f, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), list.length), O = new THREE.Object3D();
+  list.forEach(([x, z, w], i) => { O.position.set(x, heightAt(x, z) + 0.12, z); O.scale.set(w, 1, w); O.updateMatrix(); m.setMatrixAt(i, O.matrix); });
+  scene.add(m); return m;
+}
 
 export function createXmas(village) {
   const { scene, obstacles, houses } = village;
@@ -84,38 +102,10 @@ export function createXmas(village) {
     const face = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.56), new THREE.MeshBasicMaterial({ map: tex })); face.position.set(0, 0.5, 0.87); face.applyMatrix4(m); scene.add(face);
   });
 
-  // 모닥불과 통나무 의자
-  let fire = null;
-  for (let k = 0; k < 400 && !fire; k++) { const r = 10 + k * 0.06, a = 2.2 + k * 0.7, x = Math.cos(a) * r, z = Math.sin(a) * r; if (z > 0 && Math.abs(x) > 5 && free(x, z, 2.1)) fire = { x, y: heightAt(x, z), z }; }
-  const flames = [];
-  let fireLight = null;
-  if (fire) {
-    obstacles.push({ x: fire.x, z: fire.z, r: 1 });
-    for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; still.push(part(new THREE.DodecahedronGeometry(0.2), 0x77738a, [fire.x + Math.cos(a) * 0.72, fire.y + 0.1, fire.z + Math.sin(a) * 0.72])); }
-    for (let i = 0; i < 4; i++) still.push(part(new THREE.CylinderGeometry(0.09, 0.11, 1.1, 7), 0x5b3a28, [fire.x, fire.y + 0.25, fire.z], [1.15, (i * Math.PI) / 4, 0]));
-    for (let i = 0; i < 4; i++) { const a = i * (Math.PI / 2) + 0.4, x = fire.x + Math.cos(a) * 1.9, z = fire.z + Math.sin(a) * 1.9; still.push(part(new THREE.CylinderGeometry(0.24, 0.24, 1.4, 10), 0x7a5138, [x, fire.y + 0.22, z], [Math.PI / 2, 0, -a]), part(new THREE.CapsuleGeometry(0.17, 1.05, 4, 8), 0xf4f7ff, [x, fire.y + 0.38, z], [Math.PI / 2, 0, -a], [1, 1, 0.55])); }
-    for (const [r, h, c] of [[0.42, 1.25, 0xff6a1f], [0.3, 0.95, 0xffa52e], [0.17, 0.6, 0xffe9a0]]) {
-      const f = new THREE.Mesh(new THREE.ConeGeometry(r, h, 9).translate(0, h / 2, 0), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.88 }));
-      f.position.set(fire.x, fire.y + 0.15, fire.z); flames.push(f); scene.add(f);
-    }
-    fireLight = new THREE.PointLight(0xff8a3c, 0, 13, 1.5); fireLight.position.set(fire.x, fire.y + 1.6, fire.z); scene.add(fireLight);
-    bulbs.push([fire.x, fire.y + 0.8, fire.z, 0xff8a3c, 5.5]);
-  }
-
   add(THREE.mergeGeometries(still)); add(THREE.mergeGeometries(bright.map((g) => (g.index ? g.toNonIndexed() : g))), lit);
 
   // 전구 빛 번짐과 눈 위에 고인 빛
-  const size = new THREE.Float32BufferAttribute(bulbs.map((b) => b[4]), 1), color = new Float32Array(bulbs.length * 3);
-  bulbs.forEach((b, i) => { C.set(b[3]); color.set([C.r, C.g, C.b], i * 3); });
-  const haloMat = new THREE.PointsMaterial({ map: glow, size: 1, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-  haloMat.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace("uniform float size;", "uniform float size; attribute float big;").replace("gl_PointSize = size;", "gl_PointSize = size * big;"); };
-  const halos = new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(bulbs.flatMap((b) => b.slice(0, 3)), 3)).setAttribute("color", new THREE.BufferAttribute(color, 3)).setAttribute("big", size), haloMat);
-  halos.frustumCulled = false; scene.add(halos);
-  const spots = [...lamps.map((l) => [l.x, l.z, 8]), ...stalls.map((s) => [s.x * 0.75, s.z, 7]), ...(fire ? [[fire.x, fire.z, 9]] : [])];
-  const poolMat = new THREE.MeshBasicMaterial({ map: glow, color: 0xffa24f, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
-  const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), poolMat, spots.length);
-  spots.forEach(([x, z, w], i) => { O.position.set(x, heightAt(x, z) + 0.12, z); O.rotation.set(0, 0, 0); O.scale.set(w, 1, w); O.updateMatrix(); pools.setMatrixAt(i, O.matrix); });
-  scene.add(pools);
+  const halos = addHalos(scene, glow, bulbs), pools = addPools(scene, glow, [...lamps.map((l) => [l.x, l.z, 8]), ...stalls.map((s) => [s.x * 0.75, s.z, 7])]);
 
   // 집집마다 트리까지 이어진 발자국
   const steps = [];
@@ -142,10 +132,7 @@ export function createXmas(village) {
   const path = (t) => { const a = t * 0.13; return [Math.sin(a) * 30, 23 + Math.sin(a * 3) * 2, Math.cos(a) * 30 - 6]; };
 
   function update(t, dim) { // dim: 0 밤, 1 낮
-    haloMat.opacity = 0.95 - dim * 0.7; poolMat.opacity = 0.42 * (1 - dim); prints.material.opacity = 0.3 - dim * 0.12;
-    const flick = 0.86 + Math.sin(t * 11) * 0.07 + Math.sin(t * 17.3) * 0.07;
-    flames.forEach((f, i) => { f.scale.set(1 + Math.sin(t * 9 + i * 2) * 0.08, flick + Math.sin(t * 13 + i) * 0.12, 1); f.rotation.y = t * (1 + i); });
-    if (fireLight) fireLight.intensity = 9 * flick * (1 - dim * 0.8);
+    halos.material.opacity = 0.95 - dim * 0.7; pools.material.opacity = 0.42 * (1 - dim); prints.material.opacity = 0.3 - dim * 0.12;
     const p = path(t), q = path(t + 0.2); sleigh.position.set(...p); sleigh.lookAt(...q);
     pullers.forEach((m, i) => { m.position.y = Math.abs(Math.sin(t * 7 + i)) * 0.35; });
     const a = trail.geometry.attributes.position;
@@ -153,5 +140,5 @@ export function createXmas(village) {
     a.needsUpdate = true;
   }
   update(0, 0);
-  return { update, fire, stalls, lamps, sleigh };
+  return { update, stalls, lamps, sleigh };
 }

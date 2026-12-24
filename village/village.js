@@ -22,7 +22,13 @@ const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 export const rand = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 export const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
+const flats = []; // 볼거리 자리는 땅을 평평하게 골라요. 릴스에서는 비어 있어요
 export function heightAt(x, z) {
+  let y = landAt(x, z);
+  for (const f of flats) y = f.y + (y - f.y) * smooth(f.r + 0.8, f.r + 4, Math.hypot(x - f.x, z - f.z));
+  return y;
+}
+function landAt(x, z) {
   const d = Math.hypot(x - HILL.x, z - HILL.z);
   const r = Math.hypot(x, z);
   const bumps = (Math.sin(x * 0.21) * Math.cos(z * 0.17) + Math.sin(x * 0.09 + 2)) * 0.35 * smooth(9, 26, r);
@@ -109,7 +115,8 @@ export const selfLit = (mat, k) => { mat.onBeforeCompile = (s) => { s.fragmentSh
 
 // tree: 한가운데를 큰 트리 자리로 비우고, 표지판과 모모를 그 앞으로 옮겨요. 릴스는 tree 없이 써요
 export const TREE_R = 7;
-export function createVillage({ tree: festive = false } = {}) {
+export function createVillage({ tree: festive = false, places = [] } = {}) {
+  for (const p of places) if (p.r) flats.push({ ...p, y: landAt(p.x, p.z) });
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0x24345c, 45, 125);
   const vertexMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
@@ -282,7 +289,8 @@ export function createVillage({ tree: festive = false } = {}) {
 
   const obstacles = [...houses.map((h) => ({ x: h.x, z: h.z, r: 2.75 * h.s })), ...trees.map((t) => ({ x: t.x, z: t.z, r: 0.6 * t.s })), { x: sign.x, z: sign.z, r: 1.5 }];
   if (festive) obstacles.push({ x: 0, z: 0, r: TREE_R }, { x: 0.4, z: 9.6, r: 0.7 });
-  const free = (x, z, pad) => obstacles.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + pad);
+  const quiet = []; // 주민이 서지 않게 비워 두는 볼거리 자리
+  const free = (x, z, pad) => [obstacles, quiet].every((list) => list.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + pad));
 
   function plazaSpots(n) {
     // shortcut: 5천 마리쯤부터는 고양이가 겹쳐 보여요. 그만큼 늘면 마을을 넓히기
@@ -463,7 +471,7 @@ export function createVillage({ tree: festive = false } = {}) {
 
   return {
     setDoor, setChairs, lightWindows, setMomo: (p) => { momoPose = p; }, houses,
-    setSun, scene, ground, chairs, sign, obstacles, momo, setCount, setSunrise, update, catMatrix,
+    setSun, scene, ground, chairs, sign, obstacles, quiet, momo, setCount, setSunrise, update, catMatrix,
     snow, catMesh: (id) => { const m = add(coatGeo[id]); m.matrixAutoUpdate = false; return m; },
     setGuests, takeGuest: (i) => { guests[i].taken = true; guests[i].now = null; return guests[i].mesh; }, get guests() { return guests; },
     get cats() { return cats; }, get count() { return count; }, get sunrise() { return sunrise; }, get gathered() { return gathered; },
