@@ -52,18 +52,19 @@ const MALINOIS_SPOTS = [[-0.36, 0.5, 0.8, 0.12], [0.36, 0.5, 0.8, 0.12]]; // 눈
 // 발이 y=0, 앞이 +z, 키 약 1.9
 const BLUSH_SPOTS = [[-0.68, -0.1, 0.72, 0.14], [0.68, -0.1, 0.72, 0.14]]; // 볼
 const CURRY_SPOTS = [[-0.68, 0.7, 0.4, 0.56], [0.68, 0.7, 0.4, 0.58]]; // 양쪽 머리
+const MILK_SPOTS = [[0, -0.24, 0.97, 0.27], [-0.13, -0.2, 0.97, 0.2], [0.13, -0.2, 0.97, 0.2], [-0.56, 0.76, 0.42, 0.5], [0.85, -0.5, 0.25, 0.4], [0.5, 0.5, -0.8, 0.55]]; // 우유 묻은 입가, 이마 한쪽, 볼 아래, 뒤
+const MILK_BODY = [[0.12, -0.15, 1, 0.62], [-0.9, 0.2, -0.4, 0.5]]; // 배와 등 옆
 const CURRY_BODY = [[0.3, 0.3, -0.9, 0.75], [-0.72, -0.2, 0.68, 0.42]]; // 등과 옆구리
-const GREET = [{ x: 1.4, z: 14.2, rot: -0.5 }, { x: -2.7, z: 12.6, rot: 0.5 }, { x: -0.1, z: 15.4, rot: -0.2 }, { x: 3, z: 12.4, rot: -0.6 }, { x: -1.1, z: 10.9, rot: 0.2 }, { x: 2, z: 10.6, rot: -0.3 }];
 export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true, tail = fur, eyes }) {
   const ball = (r, s = 20) => new THREE.SphereGeometry(r, s, Math.round(s * 0.7));
   const ear = (side) => (kind === "calico" ? (side < 0 ? 0xe3a167 : 0x4a4440) : kind === "curry" ? mark : (kind === "patch" || kind === "face") && side > 0 ? mark : fur);
-  const paw = kind === "malinois" ? mark : fur;
-  const fine = kind === "curry" || (eyes && !kind); // 코와 ㅅ자 입, 귀 안쪽까지 그리는 고양이. 호떡은 코와 입술이 카레색이에요
+  const paw = kind === "malinois" || kind === "milk" ? mark : fur;
+  const fine = kind === "curry" || kind === "milk" || (eyes && !kind); // 코와 ㅅ자 입, 귀 안쪽까지 그리는 고양이. 호떡은 코와 입술이 카레색이에요
   const p = [
     part(ball(0.42), fur, [0, 0.48, 0], [0, 0, 0], [1, 1.1, 0.9]),
     part(ball(0.6, 26), fur, [0, 1.2, 0.02], [0, 0, 0], [1.06, 0.93, 0.93]),
     part(new THREE.CapsuleGeometry(0.075, 0.45, 4, 8), tail, [0.12, 0.5, -0.5], [-0.7, 0, -0.35]),
-    ...(fine ? [-1, 1].map((s) => part(new THREE.TorusGeometry(0.05, kind ? 0.021 : 0.014, 6, 12, Math.PI * 0.85), kind ? 0xe8980f : ink, [s * 0.049, 1.115, 0.578], [0.1, s * 0.08, Math.PI * (s < 0 ? 1.05 : 1.1)]))
+    ...(fine ? [-1, 1].map((s) => part(new THREE.TorusGeometry(0.05, kind === "curry" ? 0.021 : 0.014, 6, 12, Math.PI * 0.85), kind === "curry" ? 0xe8980f : ink, [s * 0.049, 1.115, 0.578], [0.1, s * 0.08, Math.PI * (s < 0 ? 1.05 : 1.1)]))
       : [part(new THREE.TorusGeometry(0.1, 0.024, 6, 12, Math.PI * 0.8), ink, [0, 1.09, 0.565], [-0.12, 0, Math.PI * 1.1])]),
   ];
   if (ears) for (const s of [-1, 1]) p.push(part(new THREE.ConeGeometry(0.24, 0.5, 14), ear(s), [s * 0.36, 1.76, 0], [0, 0, s * -0.34], [1, 1, 0.7]));
@@ -90,20 +91,20 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
   if (kind === "stripe") p.push(part(new THREE.TorusGeometry(0.545, 0.07, 8, 18, 1.15), mark, [0, 1.2, 0.02], [0, -Math.PI / 2, 0.6], [1, 0.97, 1]));
   if (kind === "tabby") p.push(stripe(0, 1.1, 0.035), stripe(-0.16, 1.0, 0.03), stripe(0.16, 1.0, 0.03));
   if (kind === "star") p.push(part(new THREE.OctahedronGeometry(0.1), mark, [0, 1.52, 0.44], [-0.6, 0, 0], [1, 1.3, 0.5]));
-  const spots = { face: FACE_SPOTS, malinois: MALINOIS_SPOTS, blush: BLUSH_SPOTS, curry: CURRY_SPOTS }[kind] ?? [];
+  const spots = { face: FACE_SPOTS, malinois: MALINOIS_SPOTS, blush: BLUSH_SPOTS, curry: CURRY_SPOTS, milk: MILK_SPOTS }[kind] ?? [];
   const cap = (r, [x, y, z, size], pos, scale) => {
     const spot = new THREE.SphereGeometry(r, 24, 8, 0, Math.PI * 2, 0, size);
     spot.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(x, y, z).normalize()));
     p.push(part(spot, mark, pos, [0, 0, 0], scale));
   };
   for (const s of spots) cap(0.613, s, [0, 1.2, 0.02], [1.06, 0.93, 0.93]); // 얼굴의 둥근 얼룩. 진도리는 얼룩 속 눈을 밝게 그려요
-  if (kind === "curry") {
-    for (const s of CURRY_BODY) cap(0.43, s, [0, 0.48, 0], [1, 1.1, 0.9]);
+  if (kind === "curry" || kind === "milk") {
+    for (const s of kind === "milk" ? MILK_BODY : CURRY_BODY) cap(0.43, s, [0, 0.48, 0], [1, 1.1, 0.9]);
     const line = (x, r, len) => part(new THREE.TorusGeometry(r, 0.02, 6, 12, len), 0xd68a1c, [x, 1.2, 0.02], [0, -Math.PI / 2, 0.8], [1, 1, 1]);
-    for (const s of [-1, 1]) p.push(line(s * 0.22, 0.523, 0.42), line(s * 0.34, 0.472, 0.36)); // 치즈 줄무늬
+    for (const s of kind === "milk" ? [1] : [-1, 1]) p.push(line(s * 0.22, 0.523, 0.42), line(s * 0.34, 0.472, 0.36)); // 치즈 줄무늬
   }
   if (fine) {
-    p.push(part(ball(kind ? 0.046 : 0.036, 12), kind ? 0xe8980f : 0x6b5558, [0, 1.17, 0.592], [0, 0, 0], [1.2, 0.75, 0.6])); // 코
+    p.push(part(ball(kind ? 0.046 : 0.036, 12), kind === "curry" ? 0xe8980f : kind ? 0xe08a80 : 0x6b5558, [0, 1.17, 0.592], [0, 0, 0], [1.2, 0.75, 0.6])); // 코
     for (const s of [-1, 1]) p.push(part(new THREE.ConeGeometry(0.15, 0.34, 12), kind ? 0xf6c3b4 : 0x6b5558, [s * 0.35, 1.76, 0.085], [0, 0, s * -0.34], [1, 1, 0.7])); // 귀 안쪽
   }
   if (kind === "malinois") {
@@ -377,14 +378,16 @@ export function createVillage({ tree: festive = false, places = [] } = {}) {
     }
     return out;
   }
-  // 신청한 고양이가 서는 트리 둘레. 앞쪽부터 양옆으로 채워요
+  // 신청한 고양이가 서는 트리 둘레. 첫 고양이는 들어서는 곳에서 맞고, 나머지는 둘레로 흩어져요. 새 고양이가 와도 있던 고양이 자리는 그대로예요
   function treeSpots(n) {
-    const out = [];
-    for (let r = 9.2; out.length < n; r += 1.8) for (let k = 0, step = 2.2 / r; k * step < Math.PI && out.length < n; k++) for (const s of k ? [1, -1] : [1]) {
-      const a = s * k * step, x = Math.sin(a) * r, z = Math.cos(a) * r;
-      if (out.length < n && free(x, z, 0.6) && GREET.every((g) => Math.hypot(g.x - x, g.z - z) > 1.8)) out.push({ x, z, rot: a, y: 0 });
+    const keep = [[-1.2, 14, 1.7], [0.7, 12.4, 1.7], [0.4, 9.6, 2.8], [-3.4, 10.2, 2.4]]; // 들어서는 곳, 친구 자리, 모모, 이정표
+    for (const g of guests) if (g.spot) keep.push([g.spot[0], g.spot[1], 2.8]);
+    const out = [{ x: 1.4, z: 14.2, rot: -0.5, y: 0 }];
+    for (let k = 0; out.length < n; k++) {
+      const a = 5.6 + k * 2.4, r = 8.8 + rand(k + 500) * (5.5 + k * 0.05), x = Math.sin(a) * r, z = Math.cos(a) * r;
+      if (free(x, z, 0.6) && keep.every(([kx, kz, d]) => Math.hypot(kx - x, kz - z) > d) && out.every((o) => Math.hypot(o.x - x, o.z - z) > 2.8)) out.push({ x, z, rot: a + (rand(k + 900) - 0.5) * 1.2, y: 0 });
     }
-    return out;
+    return out.slice(0, n);
   }
   function hillSpots(n) {
     const out = chairs.slice(0, n).map((c) => ({ x: c.x, z: c.z, rot: Math.PI, y: 0.52 }));
@@ -405,10 +408,10 @@ export function createVillage({ tree: festive = false, places = [] } = {}) {
   function layout() {
     const plain = Math.max(0, count - guests.filter((g) => g.resident).length); // 이름표 없는 주민
     const walks = festive && !gathered; // 릴스 화면의 주민은 예전처럼 광장에 서 있어요
-    const spots = walks ? [...roamSpots(plain), ...GREET.slice(0, guests.length), ...treeSpots(Math.max(0, guests.length - GREET.length))] : (gathered ? hillSpots : plazaSpots)(plain + guests.length);
+    const spots = walks ? [...roamSpots(plain), ...treeSpots(guests.length)] : (gathered ? hillSpots : plazaSpots)(plain + guests.length);
     const far = (p) => Math.hypot(p.x, 14 - p.z); // 들어서는 곳까지
     if (guests.length && !gathered && !walks) spots.sort((a, b) => far(b) - far(a)); // 이름표 단 고양이는 들어서는 곳 가까이에서 맞아 줘요
-    guests.forEach((g, i) => { const p = spots[plain + i]; Object.assign(g, { y: 0 }, p, !gathered && !walks && { rot: Math.atan2(-p.x, 14 - p.z) }, g.at); }); // 처음 네 마리는 트리 앞에서 맞고, 나머지는 트리 둘레에 서요. at: 정해 둔 자리
+    guests.forEach((g, i) => { const p = spots[plain + i]; Object.assign(g, { y: 0 }, p, !gathered && !walks && { rot: Math.atan2(-p.x, 14 - p.z) }, walks && g.spot && { x: g.spot[0], z: g.spot[1], rot: g.spot[2] }, g.at); }); // spot: 광장에서 정해 둔 자리, at: 언제나 서는 자리
     blocks = [...obstacles, ...quiet, { x: HILL.x, z: HILL.z, r: 9 }, ...guests.map((g) => ({ x: g.x, z: g.z, r: 0.6 }))];
     cats = spots.slice(0, plain).map((p, i) => ({ ...p, coat: COAT_IDS[(i * 3 + Math.floor(rand(i) * 2)) % COAT_IDS.length], from: houses[i % houses.length].door, arrive: cats[i]?.arrive ?? -99, seed: rand(i + 50), ...(walks && { walks, ...(cats[i]?.walks && { x: cats[i].x, z: cats[i].z, rot: cats[i].rot }) }) })); // 걷던 주민은 걷던 자리에서 이어 가요
     for (const id of COAT_IDS) {
@@ -434,9 +437,9 @@ export function createVillage({ tree: festive = false, places = [] } = {}) {
   }
   function setGuests(list) {
     for (const g of guests) { scene.remove(g.mesh); g.mesh.geometry.dispose(); g.tag.material.map.dispose(); g.tag.material.dispose(); }
-    guests = list.map(({ name, look, at, line, resident }, i) => {
-      const cat = catGeometry(look), mesh = add(festive && look.kind !== "tux" ? THREE.mergeGeometries([cat, ...SCARF(SCARVES[i % 4])]) : cat), tag = nameTag(name);
-      mesh.matrixAutoUpdate = false; mesh.add(tag); return { name, at, line, resident, mesh, tag, seed: rand(i + 700), taken: false };
+    guests = list.map(({ name, look, at, spot, line, resident }, i) => {
+      const cat = catGeometry(look), mesh = add(festive && look.kind !== "tux" ? THREE.mergeGeometries([cat, ...SCARF(look.scarf ?? SCARVES[i % 4])]) : cat), tag = nameTag(name);
+      mesh.matrixAutoUpdate = false; mesh.add(tag); return { name, at, spot, line, resident, mesh, tag, seed: rand(i + 700), taken: false };
     });
     layout();
   }
