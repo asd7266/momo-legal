@@ -1,5 +1,5 @@
 import * as THREE from "./three.min.js";
-import { createVillage, COATS, TREE_R, WORLD_R, heightAt, smooth } from "./village.js";
+import { catGeometry, createVillage, COATS, TREE_R, WORLD_R, heightAt, smooth } from "./village.js";
 import { createTree, TREE_H } from "./tree.js";
 import { createXmas } from "./xmas.js";
 import { readGuests } from "./guests.js";
@@ -67,16 +67,28 @@ async function loadGuests() {
   } catch (e) { console.error("초대 고양이를 못 읽었어요", e); }
   if (film || !guests.length) return;
   village.setGuests(guests); $("who").textContent = [$("who").textContent, `초대 고양이 ${guests.length}마리`].filter(Boolean).join(", ");
-  guests.forEach((g, i) => coatChoice("guests", `guest:${i}`, g.name, g.css)); $("guests").hidden = false;
+  guests.forEach((g, i) => coatChoice("guests", `guest:${i}`, g.name, village.guests[i].mesh.geometry)); $("guests").hidden = false;
 }
 
-function coatChoice(box, value, name, color) {
-  const l = document.createElement("label"), i = document.createElement("input"), dot = document.createElement("i");
-  i.type = "radio"; i.name = "coat"; i.value = value; i.checked = value === "saechim";
-  dot.style.background = color;
-  l.append(i, dot, name); $(box).append(l);
+// 고를 고양이의 얼굴 사진. 마을 화면에 한 장씩 그린 다음 바로 옮겨 담아요
+const SHOT = 192, studio = new THREE.Scene(), lens = new THREE.PerspectiveCamera(24, 1, 0.1, 50);
+const model = new THREE.Mesh(undefined, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }));
+const lampA = new THREE.DirectionalLight(0xffeedd, 3.2), lampB = new THREE.DirectionalLight(0x9db8ff, 1.6);
+lampA.position.set(-3, 4, 5); lampB.position.set(4, 3, -2); model.rotation.y = -0.3;
+studio.background = new THREE.Color(0x46507c); studio.add(model, lampA, lampB, new THREE.HemisphereLight(0xffffff, 0x8088aa, 2.1));
+function portrait(geometry) {
+  const cv = document.createElement("canvas"); cv.width = cv.height = SHOT;
+  model.geometry = geometry; lens.position.set(0, 1.7, 4.6); lens.lookAt(0, 1.38, 0);
+  renderer.setPixelRatio(1); renderer.setSize(SHOT, SHOT, false); renderer.render(studio, lens);
+  cv.getContext("2d").drawImage(renderer.domElement, 0, 0); resize();
+  return cv;
 }
-for (const [id, c] of Object.entries(COATS)) coatChoice("coats", id, c.name, `#${c.fur.toString(16).padStart(6, "0")}`);
+function coatChoice(box, value, name, geometry) {
+  const l = document.createElement("label"), i = document.createElement("input"), n = document.createElement("span");
+  i.type = "radio"; i.name = "coat"; i.value = value; i.checked = value === "saechim"; n.textContent = name;
+  l.append(i, portrait(geometry), n); $(box).append(l);
+}
+if (!film) for (const [id, c] of Object.entries(COATS)) coatChoice("coats", id, c.name, catGeometry(c));
 
 // 걷기
 const me = { mesh: null, x: -1.2, z: 14, rot: Math.PI, goal: null, sitting: false };
@@ -89,7 +101,7 @@ $("intro").addEventListener("submit", (e) => {
   e.preventDefault();
   const coat = new FormData(e.target).get("coat");
   me.mesh = coat.startsWith("guest:") ? village.takeGuest(Number(coat.slice(6))) : village.catMesh(coat);
-  $("intro").hidden = true; $("bottom").hidden = $("sky").hidden = false;
+  $("intro").hidden = true; $("bottom").hidden = $("sky").hidden = false; say("바닥을 누르면 걸어가요. 밀면 둘러봐요.");
 });
 
 const ray = new THREE.Raycaster(), pt = new THREE.Vector2(), fingers = new Map();
@@ -186,10 +198,10 @@ function talk() {
 
 // 소원 트리
 let orbit = null, wishes = [...CAT_WISHES], open = null;
-const HINT = $("hint").textContent;
 let hintUntil = 0;
-const say = (text) => { $("hint").textContent = text; hintUntil = performance.now() + 4000; };
-const showCount = (n) => { $("next").textContent = n ? `소원 읽기 ${n.toLocaleString("ko-KR")}` : "소원 읽기"; };
+const say = (text) => { $("hint").textContent = text; hintUntil = performance.now() + 6000; };
+const label = (id, text) => { $(id).querySelector("span").textContent = text; };
+const showCount = (n) => label("next", n ? `소원 읽기 ${n.toLocaleString("ko-KR")}` : "소원 읽기");
 let total = 0;
 async function refresh() {
   try {
@@ -199,10 +211,10 @@ async function refresh() {
 }
 function lookAtTree(spot) {
   orbit = spot ? { a: spot.a, y: spot.y, d: Math.hypot(spot.x, spot.z) + 9 } : { a: Math.atan2(me.z, me.x), y: 8.4, d: camera.aspect < 1 ? 27 : 23 };
-  $("view").textContent = "걸어 다니기"; $("say").hidden = true; me.goal = null; mark.visible = false; keys.clear();
+  label("view", "걸어 다니기"); $("say").hidden = true; me.goal = null; mark.visible = false; keys.clear();
 }
 $("view").addEventListener("click", () => {
-  if (orbit) { orbit = null; $("view").textContent = "트리 보기"; } else { lookAtTree(); say("장식을 누르면 소원이 열려요. 밀면 트리가 돌아가요."); }
+  if (orbit) { orbit = null; label("view", "트리 보기"); } else { lookAtTree(); say("장식을 누르면 소원이 열려요. 밀면 트리가 돌아가요."); }
 });
 function openWish(id) {
   const w = wishes.find((x) => x.id === id), spot = tree.spot(id); if (!w || !spot) return;
@@ -276,12 +288,13 @@ function frame(ms) {
   if (!slow && lag > 30) { slow = true; resize(); }
   const t = ms / 1000, dt = Math.min(0.05, t - last); last = t;
   const now = Date.now() + start, sky = Date.now() + shift(ms), text = clockText(now);
-  if (text !== clock) $("clock").textContent = clock = text;
+  if (text !== clock) { clock = text; const left = text.split("해돋이까지 ")[1]; $("until").textContent = left ? "새해 첫 해돋이까지" : ""; $("clock").textContent = left ?? text; }
   const sun = sunAt(sky);
   village.setSun(sun, gatherAt(now));
-  const label = away ? "지금 하늘로" : sun.alt > -3 ? "밤 보기" : "아침 보기";
-  if (label !== skyLabel) $("sky").textContent = skyLabel = label;
-  if (hintUntil && ms > hintUntil) { hintUntil = 0; $("hint").textContent = orbit ? "장식을 누르면 소원이 열려요." : HINT; }
+  const go = away ? "지금 하늘로" : sun.alt > -3 ? "밤 보기" : "아침 보기";
+  if (go !== skyLabel) { skyLabel = go; $("sky").title = go; $("sky").setAttribute("aria-label", go); }
+  $("sky").classList.toggle("day", sun.alt > -3);
+  if (hintUntil && ms > hintUntil) { hintUntil = 0; $("hint").textContent = ""; }
   if (me.mesh) {
     const walking = !orbit && !me.sitting && step(dt);
     village.catMatrix(me.mesh.matrix, me.x, me.z, me.rot, t, 0, walking, me.sitting ? 0.52 : 0);
