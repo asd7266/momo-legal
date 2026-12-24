@@ -12,7 +12,7 @@
   { "name": "똥이", "fur": "#f6b0bd", "pattern": "빡빡머리", "patternColor": "#6b452e", "scarf": "#3c6fc4", "resident": true },
   { "name": "한국이", "fur": "#d9402f", "eyes": ["#4aa8ff", "#4aa8ff"], "scarf": "#fffaf0", "resident": true },
   { "name": "동원", "fur": "#f2b63c", "pattern": "줄무늬", "patternColor": "#cf8420", "paws": "#ffffff", "hat": true, "resident": true },
-  { "name": "하양이", "fur": "#ffffff", "scarf": "#d8b98c", "resident": true },
+  { "name": "아옹이", "fur": "#ffffff", "scarf": "#d8b98c", "resident": true },
   { "name": "율무", "fur": "#e0c49c", "pattern": "턱시도", "patternColor": "#ffffff", "hat": true, "resident": true },
   { "name": "후추", "fur": "#74777d", "pattern": "턱시도", "patternColor": "#ffffff", "hat": true, "resident": true },
   { "name": "핍스", "fur": "#2b2a2c", "scarf": "#f2b233", "resident": true },
