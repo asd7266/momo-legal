@@ -7,6 +7,8 @@ import { readGuests } from "./guests.js";
 import { createSound } from "./sound.js";
 import { createMyCat, fromHash, myHash } from "./mycat.js";
 import { clockText, gatherAt, nextSky, sunAt } from "./clock.js";
+import { boxOf, createPost, takeKey } from "./post.js";
+import { createPhoto } from "./photo.js";
 import { addWish, CAT_WISHES, countVisit, isMine, loadWishes, MAX_BODY, removeWish, reportWish } from "./wishes.js";
 
 const $ = (id) => document.getElementById(id);
@@ -14,7 +16,10 @@ const local = ["localhost", "127.0.0.1"].includes(location.hostname);
 // 시험용 주소 값은 내 컴퓨터에서만 들어요. 공개된 마을에서 주민 수를 꾸밀 수 없게요.
 const q = local ? new URLSearchParams(location.search) : new URLSearchParams();
 const film = q.has("film");
+const start = q.has("at") ? Date.parse(q.get("at")) - Date.now() : 0;
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+if (!film) takeKey();
 
 let renderer;
 try {
@@ -70,8 +75,8 @@ function showTown() {
 // 댓글로 초대한 고양이. 주민 수(팔로워 수)와 따로 세요
 let guests = [];
 // 링크로 부른 친구의 고양이. 들어서는 곳 바로 앞에서 기다려요
-const called = film || location.hash === myHash() ? null : fromHash(location.hash);
-const friend = called && { ...called, at: { x: 0.7, z: 12.4, rot: -0.85, y: 0 }, line: "왔어? 기다리고 있었어." };
+const called = film || location.hash.split("&")[0] === myHash() ? null : fromHash(location.hash);
+const friend = called && { ...called, at: { x: 0.7, z: 12.4, rot: -0.85, y: 0 }, line: boxOf(location.hash) ? "왔어? 우편함에 편지 하나만 넣어 줘." : "왔어? 기다리고 있었어." };
 const company = () => friend ? [...guests, friend] : guests;
 addEventListener("hashchange", () => location.reload());
 async function loadGuests() {
@@ -119,23 +124,25 @@ mark.visible = false; village.scene.add(mark);
 $("intro").addEventListener("submit", (e) => {
   e.preventDefault();
   const coat = new FormData(e.target).get("coat");
-  walkAs(coat.startsWith("guest:") ? village.takeGuest(Number(coat.slice(6))) : village.catMesh(coat));
+  const i = coat.startsWith("guest:") ? Number(coat.slice(6)) : -1;
+  walkAs(i < 0 ? village.catMesh(coat) : village.takeGuest(i), i < 0 ? COATS[coat].name : guests[i].name);
 });
 let asMine = false;
-function walkAs(mesh) {
-  me.mesh = mesh;
-  $("intro").hidden = true; $("bottom").hidden = $("sky").hidden = false; say("바닥을 누르면 걸어가요. 밀면 둘러봐요.");
+function walkAs(mesh, name) {
+  me.mesh = mesh; me.name = name;
+  $("intro").hidden = true; $("bottom").hidden = $("sky").hidden = false; say(post.canWrite ? "빨간 우편함을 누르면 편지를 넣을 수 있어요." : "바닥을 누르면 걸어가요. 밀면 둘러봐요.");
 }
-if (!film) createMyCat(portrait, (cat) => { village.setGuests([...company(), cat]); walkAs(village.takeGuest(company().length)); asMine = true; });
+const post = film ? null : createPost({ village, friend, share, say: (t) => say(t), now: () => Date.now() + start });
+if (!film) createMyCat(portrait, (cat) => { village.setGuests([...company(), cat]); walkAs(village.takeGuest(company().length), cat.name); asMine = true; post.made(); });
 
 // 친구 부르기: 내가 만든 고양이로 걷고 있으면 링크에 담아 보내요
-$("invite").addEventListener("click", async () => {
-  const url = location.origin + location.pathname + (asMine ? myHash() : "");
+$("invite").addEventListener("click", () => share("고양이 마을", "", location.origin + location.pathname + (asMine ? myHash() : "")));
+async function share(title, text, url) {
   if (navigator.share) {
-    try { await navigator.share({ title: "고양이 마을", url }); return; } catch (e) { if (e.name === "AbortError") return; } // 닫은 것은 그대로 두고, 못 보내면 복사해요
+    try { await navigator.share({ title, ...(text && { text }), url }); return; } catch (e) { if (e.name === "AbortError") return; } // 닫은 것은 그대로 두고, 못 보내면 복사해요
   }
-  try { await navigator.clipboard.writeText(url); say("링크를 복사했어요. 친구에게 보내 주세요."); } catch { prompt("이 링크를 복사해서 보내 주세요", url); }
-});
+  try { await navigator.clipboard.writeText(url); say("링크를 복사했어요."); alert("링크를 복사했어요. 붙여 넣어서 보내 주세요."); } catch { prompt("이 링크를 복사해 주세요", url); }
+}
 
 const ray = new THREE.Raycaster(), pt = new THREE.Vector2(), fingers = new Map();
 let moved = 0, pinch = 0;
@@ -162,11 +169,14 @@ addEventListener("blur", () => keys.clear());
 
 function tap(e) {
   const w = tree.pick(camera, e.clientX, e.clientY, innerWidth, innerHeight);
-  if (w) openWish(w.id); else if (!orbit) walkTo(e);
+  if (w) openWish(w.id); else if (!orbit && post.mesh && hits(e, post.mesh)) post.tap(); else if (!orbit) walkTo(e);
+}
+function hits(e, mesh) {
+  ray.setFromCamera(pt.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2), camera);
+  return ray.intersectObject(mesh)[0];
 }
 function walkTo(e) {
-  ray.setFromCamera(pt.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2), camera);
-  const hit = ray.intersectObject(village.ground)[0]; if (!hit) return;
+  const hit = hits(e, village.ground); if (!hit) return;
   standUp(); me.goal = { x: hit.point.x, z: hit.point.z };
   mark.position.set(hit.point.x, hit.point.y + 0.08, hit.point.z); mark.visible = true;
 }
@@ -329,7 +339,6 @@ $("write").querySelector("form").addEventListener("submit", async (e) => {
 });
 
 // 하늘: 평소에는 지금 서울 하늘이고, 단추를 누르면 해가 움직여서 아침이나 밤으로 가요
-const start = q.has("at") ? Date.parse(q.get("at")) - Date.now() : 0;
 let glide = { from: start, to: start, at: -1e9 }, away = false, skyLabel = "";
 const shift = (ms) => glide.from + (glide.to - glide.from) * smooth(0, 7000, ms - glide.at);
 $("sky").addEventListener("click", () => {
@@ -353,6 +362,19 @@ function keepOutOfTree(from, to) {
     }
   }
 }
+// 사진: 지금 보는 쪽을 뒤에 두고, 고양이가 카메라를 봐요. 앉아 있으면 앉은 그대로 찍어요
+const photoEye = new THREE.Vector3(), photoLook = new THREE.Vector3();
+if (!film) createPhoto({ name: () => me.name, shoot(w, h) {
+  const seat = me.sitting, y = heightAt(me.x, me.z) + (seat ? seat.y : 0), far = 7.6;
+  photoLook.set(me.x, y + 1.8, me.z); photoEye.set(me.x + Math.sin(yaw) * far, y + 2.6, me.z + Math.cos(yaw) * far);
+  photoEye.y = Math.max(photoEye.y, heightAt(photoEye.x, photoEye.z) + 0.8);
+  if (!seat) village.catMatrix(me.mesh.matrix, me.x, me.z, yaw, 0, 0, false, 0);
+  mark.visible = false; renderer.setPixelRatio(1); renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.fov = 58; camera.updateProjectionMatrix(); camera.position.copy(photoEye); camera.lookAt(photoLook); camera.updateMatrixWorld();
+  renderer.shadowMap.needsUpdate = true; renderer.render(village.scene, camera);
+  const cv = document.createElement("canvas"); cv.width = w; cv.height = h; cv.getContext("2d").drawImage(renderer.domElement, 0, 0); // 화면 크기로 돌아가면 그림이 지워져서 옮겨 둬요
+  resize(); return cv;
+} });
 let last = 0, clock = "";
 function frame(ms) {
   const wait = ms - last * 1000; // 1초쯤 계속 30fps 아래면 느린 폰이에요

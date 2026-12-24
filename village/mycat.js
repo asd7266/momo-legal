@@ -13,13 +13,15 @@ export function toCat({ name, fur, pattern, patternColor, tail }) {
 // 친구에게 보내는 링크의 # 뒤. 서버로는 가지 않아요. 보낸 링크가 살아 있게 COLORS와 PATTERNS는 순서를 바꾸지 말고 뒤에만 더해요
 const LOOK = [["fur", COLORS], ["pattern", PATTERNS], ["patternColor", COLORS], ["tail", COLORS]];
 export const toHash = (c) => `#cat=${LOOK.map(([k, list]) => Object.keys(list).indexOf(c[k])).join("")}-${encodeURIComponent(c.name.trim())}`;
-export function fromHash(hash) {
-  const m = /^#cat=(\d{4})-(.+)$/.exec(hash); if (!m) return null;
+export function fromHash(hash) { const c = picks(hash); return c && toCat(c); }
+function picks(hash) {
+  const m = /^#cat=(\d{4})-([^&]+)(&|$)/.exec(hash); if (!m) return null; // & 뒤에는 우편함 번호가 올 수 있어요 (post.js)
   try {
     const c = Object.fromEntries(LOOK.map(([k, list], i) => [k, Object.keys(list)[m[1][i]]])); c.name = decodeURIComponent(m[2]);
-    return Object.values(c).includes(undefined) ? null : toCat(c);
+    return Object.values(c).includes(undefined) ? null : c;
   } catch { return null; } // 잘린 링크
 }
+export const saveHash = (hash) => { const c = picks(hash); if (!c || !toCat(c)) return false; save(c); return true; };
 export const myHash = () => { const c = load(); return c ? toHash(c) : ""; };
 
 function load() {

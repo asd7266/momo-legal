@@ -1,6 +1,6 @@
 // 소원 편지 저장소. 공개된 마을은 서버에, 내 컴퓨터 시험은 이 브라우저에만 저장해요 (?live면 서버)
 const API = "https://rtqthqglrotyqmjseuaz.supabase.co/functions/v1/wishes";
-const local = ["localhost", "127.0.0.1"].includes(location.hostname) && !new URLSearchParams(location.search).has("live");
+export const local = ["localhost", "127.0.0.1"].includes(location.hostname) && !new URLSearchParams(location.search).has("live");
 export const MAX_BODY = 100, MAX_NAME = 10;
 
 // 마을 고양이들의 소원. 방문자 소원 수에는 세지 않아요
@@ -15,12 +15,12 @@ export const CAT_WISHES = [
   ["kkabul", "까불이", "트리에 올라가도 안 혼나게 해 주세요!"],
 ].map(([id, name, body]) => ({ id: `cat-${id}`, name, body, cat: true }));
 
-const read = (key, empty) => { try { return JSON.parse(localStorage.getItem(key)) ?? empty; } catch { return empty; } };
-const write = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) { console.error("이 브라우저에 저장하지 못했어요", e); } };
+export const read = (key, empty) => { try { return JSON.parse(localStorage.getItem(key)) ?? empty; } catch { return empty; } };
+export const write = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) { console.error("이 브라우저에 저장하지 못했어요", e); } };
 const keys = () => read("wishKeys", {});
 export const isMine = (id) => id in keys();
 
-async function call(method, path = "", body) {
+export async function call(method, path = "", body) {
   let r;
   try {
     r = await fetch(API + path, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body && JSON.stringify(body), signal: AbortSignal.timeout(15000) });

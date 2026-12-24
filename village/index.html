@@ -56,12 +56,23 @@ fieldset label:has(:focus-visible) { outline: 2px solid var(--paper); outline-of
 #friend { display: flex; align-items: center; gap: 14px; margin-block: 0 12px; padding: 0 12px; font-size: 13px; line-height: 1.5; color: rgba(248, 243, 232, .84); }
 #friend canvas { flex: none; width: 48px; height: 48px; border-radius: 50%; }
 #friend strong { font-size: 16px; color: var(--paper); }
-#mine { display: flex; align-items: center; gap: 14px; width: 100%; padding: 9px 12px; margin-bottom: 20px; border-radius: 16px; background: rgba(248, 243, 232, .1); text-align: left; }
-#mine:hover { background: rgba(248, 243, 232, .16); }
-#mine > :first-child, #mineFace { flex: none; width: 48px; height: 48px; border-radius: 50%; }
-#plus { display: grid; place-items: center; background: var(--paper); color: var(--ink); }
-#mine strong { display: block; font-size: 16px; }
-#mineText { font-size: 13px; font-weight: 400; color: rgba(248, 243, 232, .84); }
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 20px; }
+#mine, #boxStart { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 9px 10px; border-radius: 16px; background: rgba(248, 243, 232, .1); text-align: left; }
+#mine:hover, #boxStart:hover { background: rgba(248, 243, 232, .16); }
+.cards button > :first-child, #mineFace { flex: none; width: 40px; height: 40px; border-radius: 50%; }
+#plus, .round { display: grid; place-items: center; background: var(--paper); color: var(--ink); }
+.cards strong { display: block; font-size: 15px; }
+.cards strong + span { font-size: 12.5px; font-weight: 400; color: rgba(248, 243, 232, .84); }
+small a { color: inherit; }
+#friendPost { margin-left: auto; min-height: 44px; padding: 0 16px; border-radius: 12px; background: var(--paper); color: var(--ink); font-size: 15px; white-space: nowrap; }
+#letters { list-style: none; margin: 0 0 14px; padding: 0; }
+#letters li { border-top: 1px solid var(--line); padding: 14px 0 4px; }
+#letters p { margin: 0; font: 400 18px/1.65 var(--serif); overflow-wrap: anywhere; white-space: pre-line; -webkit-user-select: text; user-select: text; }
+#letters div { display: flex; align-items: center; } #letters span { flex: 1; font-size: 13px; color: var(--soft); } #letters button { min-height: 44px; }
+.lead { margin: -8px 0 18px; font-size: 15px; } .second { width: 100%; min-height: 48px; margin-top: 8px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line); font-size: 15px; }
+.oops { margin: 0 0 14px; color: var(--berry); font-size: 14px; } #postLength { float: right; }
+#photo { width: min(340px, calc(100vw - 28px)); padding: 14px; } #photoImage { display: block; width: 100%; max-height: calc(100dvh - 210px); object-fit: contain; border-radius: 12px; -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; }
+#photo p { margin: 10px 0; font-size: 13px; text-align: center; color: var(--soft); } #photo a { display: block; font-weight: 600; line-height: 48px; text-align: center; text-decoration: none; color: var(--ink); } #photo .x { background: rgba(248, 243, 232, .86); }
 #looks { display: grid; grid-template-columns: 1fr 1fr; margin: 0 0 16px; border-radius: 14px; overflow: hidden; background: #46507c; }
 #looks canvas { width: 100%; aspect-ratio: 1.15; object-fit: cover; }
 #make fieldset { display: grid; grid-template-columns: repeat(6, 1fr); margin: 0 -6px 14px; }
@@ -93,9 +104,9 @@ fieldset label:has(:focus-visible) { outline: 2px solid var(--paper); outline-of
 #list span { font-size: 13px; font-weight: 400; color: var(--soft); }
 #fade { position: fixed; inset: 0; background: rgb(var(--night)); opacity: 0; pointer-events: none; transition: opacity .26s; }
 #fade.on { opacity: 1; }
-.links { display: flex; justify-content: center; gap: 8px; }
+.links { display: flex; justify-content: center; }
 .links > * { color: rgba(248, 243, 232, .84); font-size: 13px; font-weight: 400; line-height: 44px; padding: 0 12px; text-decoration: none; }
-#invite { color: var(--paper); font-weight: 600; }
+#mybox, #snap { color: var(--paper); font-weight: 600; }
 .links > :hover { color: var(--paper); text-decoration: underline; text-underline-offset: 4px; }
 #say { position: fixed; left: 0; top: 0; max-width: 230px; padding: 10px 15px; border-radius: 14px; background: var(--paper); color: var(--ink); font-size: 15px; line-height: 1.45; text-align: center; pointer-events: none; }
 #say::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 12px; height: 12px; margin-left: -6px; rotate: 45deg; border-radius: 2px; background: inherit; }
@@ -139,7 +150,7 @@ dialog .main:hover { background: #76192d; }
   #intro > :first-child { margin-top: auto; }
   h1 { font-size: 60px; }
 }
-@media (max-height: 640px) { #rule { display: none; } #mine { margin-bottom: 12px; padding: 6px 10px; } h1 { font-size: 32px; } #rule { margin-bottom: 14px; } fieldset { margin-bottom: 14px; } dialog textarea { height: 108px; } }
+@media (max-height: 640px) { #rule { display: none; } .cards { margin-bottom: 12px; } #mine, #boxStart { padding: 6px 10px; } h1 { font-size: 32px; } #rule { margin-bottom: 14px; } fieldset { margin-bottom: 14px; } dialog textarea { height: 108px; } }
 @media (min-width: 465px) and (max-width: 899px) { #guests, #intro .main { margin-inline: auto; } #intro .main { display: block; } }
 /* 눕힌 폰: 첫 화면이 길어서 밀어서 보고, 들어가기 단추는 늘 보여요 */
 @media (max-height: 480px) { #intro { padding-top: 24px; } #intro .main { position: sticky; bottom: 0; } body:has(#intro:not([hidden])) #top { display: none; } }
@@ -154,11 +165,15 @@ dialog .main:hover { background: #76192d; }
 <form id="intro">
   <h1>고양이 마을</h1>
   <p id="rule">큰 트리에 소원 편지를 걸고 가세요.<br>팔로워가 한 명 늘면 고양이가 한 마리 이사 와요.</p>
-  <p id="friend" hidden><canvas id="friendFace"></canvas><span>친구 고양이 <strong id="friendName"></strong><br>마을에서 기다리고 있어요</span></p>
-  <button id="mine" type="button">
+  <p id="friend" hidden><canvas id="friendFace"></canvas><span>친구 고양이 <strong id="friendName"></strong><br><span id="friendText">마을에서 기다리고 있어요</span></span><button id="friendPost" type="button" hidden>편지 쓰기</button></p>
+  <div class="cards"><button id="mine" type="button">
     <span id="plus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><canvas id="mineFace" hidden></canvas>
-    <span><strong id="mineName">내 고양이 만들기</strong><span id="mineText">이름, 털색, 무늬, 꼬리색을 골라요</span></span>
+    <span><strong id="mineName">내 고양이 만들기</strong><span id="mineText">이름과 털색</span></span>
   </button>
+  <button id="boxStart" type="button">
+    <span class="round"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v9zM4 19h16M8 6a4 4 0 0 1 4 4v9M15 10.500h2.500"/></svg></span>
+    <span><strong>내 우편함</strong><span>새해에 여는 편지</span></span>
+  </button></div>
   <fieldset id="coats"><legend>마을 고양이로 걷기</legend></fieldset>
   <fieldset id="guests" hidden><legend>이름표 단 고양이</legend></fieldset>
   <button class="main">마을 들어가기</button>
@@ -172,7 +187,7 @@ dialog .main:hover { background: #76192d; }
     <button id="wish" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4a2 2 0 0 1 3 0l.5.5a2 2 0 0 1 0 3L8.500 19z M14.500 6l3.500 3.500"/></svg><span>소원 쓰기</span></button>
     <button id="next" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.500" width="18" height="13" rx="2"/><path d="M3.500 7l8.500 6 8.500-6"/></svg><span>소원 읽기</span></button>
   </div>
-  <div class="links"><button id="invite" type="button">친구 부르기</button><a href="https://www.instagram.com/maeumkkuk/" target="_blank" rel="noopener">인스타에서 소식 보기</a></div>
+  <div class="links"><button id="mybox" type="button">내 우편함</button><button id="snap" type="button">사진 찍기</button><button id="invite" type="button">친구 부르기</button><a href="https://www.instagram.com/maeumkkuk/" target="_blank" rel="noopener">인스타</a></div>
 </div>
 <button id="sky" type="button" hidden>
   <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M5.600 18.400L7 17M17 7l1.400-1.400"/></svg>
@@ -199,12 +214,52 @@ dialog .main:hover { background: #76192d; }
     <button type="button" class="x" aria-label="닫기" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </form>
 </dialog>
+<dialog id="box" aria-labelledby="boxTitle">
+  <h2 id="boxTitle">내 우편함</h2>
+  <div id="boxNew">
+    <p class="lead">친구들이 넣은 편지를 1월 1일 해돋이에 한꺼번에 열어요. 링크를 받은 사람은 누구나 편지를 넣을 수 있어요.</p>
+    <small>만 14세 이상만 만들 수 있어요. 편지는 나만 읽고, 내가 신고한 편지는 마을 운영자가 확인해요. 우편함을 만든 지 60일이 지나면 편지도 함께 지워요. 장난을 막으려고 접속 주소를 알아볼 수 없게 바꿔 하루 횟수를 세요. <a href="privacy.html" target="_blank" rel="noopener">개인정보 안내</a></small>
+    <button type="button" id="boxMake" class="main">우편함 만들기</button>
+  </div>
+  <div id="boxMine" hidden>
+    <p class="lead"><strong id="boxCount"></strong><br><span id="boxWhen"></span></p>
+    <ul id="letters"></ul>
+    <button type="button" id="boxShare" class="main">친구에게 링크 보내기</button>
+    <button type="button" id="boxKey" class="second">열쇠 링크 저장하기</button>
+    <small style="margin: 12px 0 4px">스토리에는 링크 스티커로 붙여요. 우편함은 이 브라우저에서만 열려요. 다른 곳에서도 열려면 열쇠 링크를 나에게 보내 두고, 남에게는 주지 마세요.</small>
+    <button type="button" id="boxClose" class="tiny" style="min-height: 44px; padding: 0">우편함 없애기</button>
+  </div>
+  <p id="boxOops" class="oops" role="alert" hidden></p>
+  <button type="button" class="x" aria-label="닫기" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</dialog>
+<dialog id="post" aria-labelledby="postTitle">
+  <h2 id="postTitle">편지</h2>
+  <form id="postForm">
+    <label>편지 <span id="postLength">0/200</span><textarea id="postBody" maxlength="200" required placeholder="새해에는"></textarea></label>
+    <label>내 이름 (안 적어도 돼요)<input id="postName" maxlength="10" autocomplete="off"></label>
+    <small>만 14세 이상만 쓸 수 있어요. 우편함 주인만 읽고, 신고된 편지는 마을 운영자가 확인해요. 전화번호나 아이디, 다른 사람의 비밀은 적지 마세요. 보낸 편지는 직접 지울 수 없으니 지우고 싶으면 momo.app.help@gmail.com으로 알려 주세요. 우편함이 생긴 지 60일이 지나면 지워요. 장난을 막으려고 접속 주소를 알아볼 수 없게 바꿔 하루 횟수를 세요. <a href="privacy.html" target="_blank" rel="noopener">개인정보 안내</a></small>
+    <p id="postOops" class="oops" role="alert" hidden></p>
+    <button id="postSend" class="main">우편함에 넣기</button>
+  </form>
+  <div id="postDone" hidden>
+    <p class="lead" id="postWhen"></p>
+    <button type="button" id="postMine" class="main">나도 우편함 만들기</button>
+  </div>
+  <button type="button" class="x" aria-label="닫기" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</dialog>
+<dialog id="photo" aria-label="찍은 사진">
+  <img id="photoImage" alt="고양이 마을에서 찍은 내 고양이 사진">
+  <p>저장이 안 되면 사진을 길게 눌러 주세요.</p>
+  <button type="button" id="photoShare" class="main">사진 보내기</button>
+  <a id="photoSave" download="고양이마을.jpg">사진 저장하기</a>
+  <button type="button" class="x" aria-label="닫기" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</dialog>
 <dialog id="write" aria-labelledby="writeTitle">
   <form>
     <h2 id="writeTitle">소원 편지</h2>
     <label>소원 <span id="count">0/100</span><textarea id="body" maxlength="100" required placeholder="새해에는"></textarea></label>
     <label>별명 (안 적어도 돼요)<input id="name" maxlength="10" autocomplete="off"></label>
-    <small>누구나 읽을 수 있어요. 진짜 이름, 전화번호, 아이디는 적지 마세요. 장난 글을 막으려고 접속 주소를 알아볼 수 없게 바꿔 하루 횟수를 세는 데만 쓰고, 날이 바뀌면 다음 글이 올 때 지워요.</small>
+    <small>만 14세 이상만 쓸 수 있어요. 누구나 읽을 수 있으니 진짜 이름, 전화번호, 아이디는 적지 마세요. 소원은 이 브라우저에서 지울 수 있고, 2027년 3월 31일에 모두 지워요. 장난을 막으려고 접속 주소를 알아볼 수 없게 바꿔 하루 횟수를 세요. <a href="privacy.html" target="_blank" rel="noopener">개인정보 안내</a></small>
     <p id="oops" role="alert" hidden></p>
     <button id="hang" class="main">트리에 걸기</button>
     <button type="button" class="x" aria-label="닫기" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -223,19 +278,21 @@ dialog .main:hover { background: #76192d; }
 <!-- 고쳐 올릴 때마다 아래 v를 모두 같은 새 숫자로 바꿔요. 안 바꾸면 다녀간 사람에게 예전 파일이 섞여 마을이 멈춰요 -->
 <script type="importmap">
 { "imports": {
-  "./clock.js": "./clock.js?v=32",
-  "./cozy.js": "./cozy.js?v=32",
-  "./guests.js": "./guests.js?v=32",
-  "./mycat.js": "./mycat.js?v=32",
-  "./play.js": "./play.js?v=32",
-  "./sound.js": "./sound.js?v=32",
-  "./three.min.js": "./three.min.js?v=32",
-  "./tree.js": "./tree.js?v=32",
-  "./village.js": "./village.js?v=32",
-  "./wishes.js": "./wishes.js?v=32",
-  "./xmas.js": "./xmas.js?v=32"
+  "./clock.js": "./clock.js?v=33",
+  "./cozy.js": "./cozy.js?v=33",
+  "./guests.js": "./guests.js?v=33",
+  "./mycat.js": "./mycat.js?v=33",
+  "./photo.js": "./photo.js?v=33",
+  "./play.js": "./play.js?v=33",
+  "./post.js": "./post.js?v=33",
+  "./sound.js": "./sound.js?v=33",
+  "./three.min.js": "./three.min.js?v=33",
+  "./tree.js": "./tree.js?v=33",
+  "./village.js": "./village.js?v=33",
+  "./wishes.js": "./wishes.js?v=33",
+  "./xmas.js": "./xmas.js?v=33"
 } }
 </script>
-<script type="module" src="./main.js?v=32"></script>
+<script type="module" src="./main.js?v=33"></script>
 </body>
 </html>
