@@ -5,5 +5,8 @@
   { "name": "문여원", "fur": "#fbeedd", "pattern": "볼터치", "patternColor": "#f6a6ae", "resident": true },
   { "name": "호떡", "fur": "#fffaf0", "tail": "#f0ac2e", "pattern": "카레 콧등", "patternColor": "#f0ac2e", "eyes": ["#f4c22b", "#f4c22b"] },
   { "name": "쭈니", "fur": "#2b2a2c", "eyes": ["#f7cf3a", "#f7cf3a"] },
-  { "name": "저능도환", "fur": "#f0ac2e", "pattern": "우유 입가", "patternColor": "#fffaf0", "resident": true }
+  { "name": "저능도환", "fur": "#f0ac2e", "pattern": "우유 입가", "patternColor": "#fffaf0", "resident": true },
+  { "name": "태양", "fur": "#f7b2c6", "pattern": "온몸 줄무늬", "patternColor": "#2b2a2c", "camera": true, "resident": true },
+  { "name": "비오", "fur": "#e8d3b0", "resident": true },
+  { "name": "후냐", "fur": "#2b2a2c", "eyes": ["#9fd8ff", "#9fd8ff"], "resident": true }
 ]

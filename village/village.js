@@ -55,7 +55,7 @@ const CURRY_SPOTS = [[-0.68, 0.7, 0.4, 0.56], [0.68, 0.7, 0.4, 0.58]]; // 양쪽
 const MILK_SPOTS = [[0, -0.24, 0.97, 0.27], [-0.13, -0.2, 0.97, 0.2], [0.13, -0.2, 0.97, 0.2], [-0.56, 0.76, 0.42, 0.5], [0.85, -0.5, 0.25, 0.4], [0.5, 0.5, -0.8, 0.55]]; // 우유 묻은 입가, 이마 한쪽, 볼 아래, 뒤
 const MILK_BODY = [[0.12, -0.15, 1, 0.62], [-0.9, 0.2, -0.4, 0.5]]; // 배와 등 옆
 const CURRY_BODY = [[0.3, 0.3, -0.9, 0.75], [-0.72, -0.2, 0.68, 0.42]]; // 등과 옆구리
-export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true, tail = fur, eyes }) {
+export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true, tail = fur, eyes, camera }) {
   const ball = (r, s = 20) => new THREE.SphereGeometry(r, s, Math.round(s * 0.7));
   const ear = (side) => (kind === "calico" ? (side < 0 ? 0xe3a167 : 0x4a4440) : kind === "curry" ? mark : (kind === "patch" || kind === "face") && side > 0 ? mark : fur);
   const paw = kind === "malinois" || kind === "milk" ? mark : fur;
@@ -69,7 +69,7 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
   ];
   if (ears) for (const s of [-1, 1]) p.push(part(new THREE.ConeGeometry(0.24, 0.5, 14), ear(s), [s * 0.36, 1.76, 0], [0, 0, s * -0.34], [1, 1, 0.7]));
   for (const s of [-1, 1]) p.push(
-    part(ball(0.13, 12), paw, [s * 0.38, 0.62, 0.2]),
+    part(ball(0.13, 12), paw, camera ? [s * 0.25, 0.56, 0.44] : [s * 0.38, 0.62, 0.2]),
     part(ball(0.16, 12), paw, [s * 0.19, 0.12, 0.14], [0, 0, 0], [1, 0.75, 1.25]),
     ...(eyes ? [] : [part(new THREE.CapsuleGeometry(0.042, 0.075, 4, 8), kind === "face" && s > 0 ? 0xf4efe8 : ink, [s * 0.21, 1.25, 0.548], [-0.05, s * 0.35, 0], [1, 1, 0.6])]),
   );
@@ -90,6 +90,23 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
   const stripe = (x, len, w) => part(new THREE.TorusGeometry(0.575, w, 6, 12, len), mark, [x, 1.2, 0.02], [0, -Math.PI / 2, 0.75], [1, 0.97, 1]);
   if (kind === "stripe") p.push(part(new THREE.TorusGeometry(0.545, 0.07, 8, 18, 1.15), mark, [0, 1.2, 0.02], [0, -Math.PI / 2, 0.6], [1, 0.97, 1]));
   if (kind === "tabby") p.push(stripe(0, 1.1, 0.035), stripe(-0.16, 1.0, 0.03), stripe(0.16, 1.0, 0.03));
+  if (kind === "tiger") { // 볼, 등과 옆구리, 꼬리까지 감는 줄무늬
+    const band = (r, len) => { // 끝으로 갈수록 가늘어지는 띠
+      const g = new THREE.TorusGeometry(r, 0.042, 8, 24, len), v = g.attributes.position;
+      for (let i = 0; i < v.count; i++) { const u = (i % 25) / 24, k = Math.sqrt(Math.sin(Math.PI * u)), x = Math.cos(u * len) * r, y = Math.sin(u * len) * r; v.setXYZ(i, x + (v.getX(i) - x) * k, y + (v.getY(i) - y) * k, v.getZ(i) * k); }
+      return g;
+    };
+    for (const [x, r, len] of [[0, 0.536, 2.1], [-0.2, 0.508, 1.8], [0.2, 0.508, 1.8]]) p.push(part(band(r, len), mark, [x, 1.2, 0.02], [0, -Math.PI / 2, 0.62], [1, 1, 1])); // 이마부터 뒤통수까지
+    const ring = (r, y, from, len, scale) => p.push(part(band(r - 0.022, len).rotateZ(from).rotateX(Math.PI / 2), mark, [0, y, scale[2] === 0.93 ? 0.02 : 0], [0, 0, 0], scale));
+    for (const [y, len] of [[1.2, 0.75], [1.04, 0.65]]) for (const from of [-0.05, Math.PI + 0.05 - len]) ring(0.6 * Math.sqrt(1 - ((y - 1.2) / 0.558) ** 2), y, from, len, [1.06, 1, 0.93]);
+    for (const [y, more] of [[0.32, 0.45], [0.48, 0.6], [0.64, 0.4]]) ring(0.42 * Math.sqrt(1 - ((y - 0.48) / 0.462) ** 2), y, Math.PI - more, Math.PI + more * 2, [1, 1, 0.9]);
+    for (const y of [-0.02, 0.12, 0.25]) p.push(part(new THREE.TorusGeometry(0.072, 0.018, 6, 14).rotateX(Math.PI / 2).translate(0, y, 0), mark, [0.12, 0.5, -0.5], [-0.7, 0, -0.35]));
+  }
+  if (camera) p.push( // 두 발로 든 카메라
+    part(new THREE.BoxGeometry(0.4, 0.25, 0.14), 0x2f3036, [0, 0.6, 0.53]), part(new THREE.BoxGeometry(0.402, 0.07, 0.142), 0xd9dade, [0, 0.7, 0.53]),
+    part(new THREE.BoxGeometry(0.14, 0.07, 0.11), 0x2f3036, [0, 0.755, 0.53]), part(ball(0.026, 8), 0xe0453c, [0.14, 0.745, 0.53]),
+    part(new THREE.CylinderGeometry(0.095, 0.095, 0.1, 20), 0xd9dade, [0, 0.58, 0.62], [Math.PI / 2, 0, 0]), part(new THREE.CylinderGeometry(0.075, 0.075, 0.02, 20), 0x2a4a78, [0, 0.58, 0.675], [Math.PI / 2, 0, 0]),
+    part(ball(0.02, 8), 0xffffff, [-0.028, 0.61, 0.685]));
   if (kind === "star") p.push(part(new THREE.OctahedronGeometry(0.1), mark, [0, 1.52, 0.44], [-0.6, 0, 0], [1, 1.3, 0.5]));
   const spots = { face: FACE_SPOTS, malinois: MALINOIS_SPOTS, blush: BLUSH_SPOTS, curry: CURRY_SPOTS, milk: MILK_SPOTS }[kind] ?? [];
   const cap = (r, [x, y, z, size], pos, scale) => {
