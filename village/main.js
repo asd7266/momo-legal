@@ -169,16 +169,17 @@ function nearestSeat() {
   let best = null, near = Infinity;
   const look = (s, d) => { if (d < near) { near = d; best = s; } };
   village.chairs.forEach((c, i) => { const d = Math.hypot(c.x - me.x, c.z - me.z); if (d < 2.6 && !(village.gathered && i < village.count)) look(hillSeat(c), d); }); // 주민이 앉은 의자는 빼요
-  for (const s of cozy.seats) { if (s.move) s.move(last); const c = (s.reach && s.view) || s; if (Math.hypot(c.x - me.x, c.z - me.z) < (s.reach ?? 2.2)) look(s, Math.hypot(s.x - me.x, s.z - me.z)); }
+  for (const s of cozy.seats) { if (s.move) s.move(last); const c = s.near ?? ((s.reach && s.view) || s); if (Math.hypot(c.x - me.x, c.z - me.z) < (s.near?.r ?? s.reach ?? 2.2)) look(s, Math.hypot(s.x - me.x, s.z - me.z)); }
   return best;
 }
 function standUp() {
   if (!me.sitting) return;
-  [me.x, me.z] = me.sitting.out; me.sitting = null; pitch = Math.max(pitch, 0.4); dist = 13;
+  [me.x, me.z] = me.sitting.out; me.sitting.end?.(); me.sitting = null; pitch = Math.max(pitch, 0.4); dist = 13;
 }
 $("sit").addEventListener("click", () => {
   if (me.sitting) { standUp(); return; }
   const s = nearestSeat(); if (!s) return;
+  if (s.begin) { const t = calm ? 2 : last; s.begin(t, calm); s.move?.(t); }
   Object.assign(me, { x: s.x, z: s.z, rot: s.rot, sitting: s, goal: null }); mark.visible = false;
   yaw = s.view ? (s.move ? yaw : s.rot + 0.45) : s.rot + Math.PI; pitch = s.pitch ?? 0.34; if (s.dist) dist = s.dist; // 볼거리에서는 고양이 얼굴이 보이게 맞은편에서 봐요
 });
@@ -324,7 +325,7 @@ $("sky").addEventListener("click", () => {
   glide = { from, to, at: ms }; away = !away;
 });
 
-const eye = new THREE.Vector3(), look = new THREE.Vector3(), wantEye = new THREE.Vector3(), wantLook = new THREE.Vector3(), V = new THREE.Vector3();
+const eye = new THREE.Vector3(), look = new THREE.Vector3(), wantEye = new THREE.Vector3(), wantLook = new THREE.Vector3(), V = new THREE.Vector3(), slope = new THREE.Matrix4();
 // 고양이와 카메라 사이에 트리가 있으면 카메라를 당기면서 고양이 위로 올려요
 const treeR = (y) => 7.4 * (1 - y / (TREE_H + 1));
 function keepOutOfTree(from, to) {
@@ -353,12 +354,14 @@ function frame(ms) {
   $("sky").classList.toggle("day", sun.alt > -3);
   if (hintUntil && ms > hintUntil) { hintUntil = 0; $("hint").textContent = ""; }
   if (me.mesh) {
-    if (keys.size) standUp();
+    if (keys.size || me.sitting?.over?.(calm ? 2 : t)) standUp(); // 눈썰매는 다 내려가면 저절로 내려요
     const walking = !orbit && !me.sitting && step(dt), seat = me.sitting, at = seat?.view ?? me; // 볼거리에 앉으면 그곳을 가운데에 두고 봐요
     if (seat?.move) { seat.move(calm ? 2 : t); Object.assign(me, { x: seat.x, z: seat.z, rot: seat.rot }); }
     village.catMatrix(me.mesh.matrix, me.x, me.z, me.rot, t, 0, walking && !cozy.onIce(me.x, me.z), seat ? seat.y : 0); // 얼음 위에서는 미끄러져요
+    if (seat?.tilt) me.mesh.matrix.multiply(slope.makeRotationX(seat.tilt));
+    if (seat?.chase) { const d = seat.rot + Math.PI - yaw; yaw += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 3); } // 썰매 뒤를 따라가요
     if (!orbit) enter();
-    const y = heightAt(at.x, at.z), ahead = seat?.view ? 0 : 3.5, far = seat?.view ? Math.max(dist, camera.aspect < 1 ? 11 : 8) : dist;
+    const y = heightAt(at.x, at.z) + (seat?.air ? seat.y : 0), ahead = seat?.view ? 0 : 3.5, far = seat?.view ? Math.max(dist, camera.aspect < 1 ? 11 : 8) : dist;
     wantLook.set(at.x - Math.sin(yaw) * ahead, y + 1.5 + (seat ? seat.up ?? 0 : 0), at.z - Math.cos(yaw) * ahead); // 고양이보다 조금 앞을 봐요
     wantEye.set(at.x + Math.sin(yaw) * Math.cos(pitch) * far, y + 1.6 + Math.sin(pitch) * far, at.z + Math.cos(yaw) * Math.cos(pitch) * far);
     if (!orbit) keepOutOfTree(wantEye, wantLook);
@@ -381,7 +384,7 @@ function frame(ms) {
   camera.position.copy(eye); camera.lookAt(look); camera.updateMatrixWorld();
   village.update(calm ? 0 : t, me.mesh ? me : undefined);
   const day = smooth(-4, 6, sun.alt);
-  tree.update(calm ? 2 : t, day); xmas.update(calm ? 2 : t, day); cozy.update(calm ? 2 : t, day);
+  tree.update(calm ? 2 : t, day); xmas.update(calm ? 2 : t, day); cozy.update(calm ? 2 : t, day, camera.position);
   if (me.mesh && !orbit) talk();
   renderer.shadowMap.autoUpdate = !slow; renderer.shadowMap.needsUpdate = slow && ++tick % 3 === 0; // 느린 폰은 그림자를 세 번에 한 번만 그려요
   renderer.render(village.scene, camera);

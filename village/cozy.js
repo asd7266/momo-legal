@@ -2,6 +2,7 @@
 import * as THREE from "./three.min.js";
 import { glowTexture, heightAt, part, rand, smooth } from "./village.js";
 import { addHalos, addPools } from "./xmas.js";
+import { addPlay } from "./play.js";
 
 const TAU = Math.PI * 2, WARM = 0xffc46b, SNOW = 0xf4f7ff, WOOD = 0x7a5138, DARK = 0x2a2733, GOLD = 0xf6c453;
 const PARTY = [0xffd27a, 0xff5a4a, 0x6fe08a, 0x5ab4ff, 0xff7ac0];
@@ -15,6 +16,10 @@ export const PLACES = [
   { id: "spa", name: "눈밭 온천", text: "유자를 띄운 따뜻한 물", x: -31, z: 20, r: 4.2, stand: [-35.4, 23.2] },
   { id: "snowcats", name: "눈고양이 마당", text: "눈고양이 가족과 이글루", x: 26, z: 27, r: 4.6, stand: [23.7, 31] },
   { id: "stars", name: "별 보는 자리", text: "담요에 앉아 오로라 보기", x: 8, z: -13, r: 3.4, stand: [7.5, -15.5] },
+  { id: "wheel", name: "고양이 대관람차", text: "높은 곳에서 마을을 한눈에", x: 39, z: 4, r: 5, stand: [33.3, 5] },
+  { id: "sled", name: "눈썰매 언덕", text: "탑에서 들판까지 쭉 내려가요", x: 9, z: -40, r: 2, stand: [12.6, -38.6] },
+  { id: "tower", name: "캣타워 전망대", text: "꼭대기에 앉아 마을 내려다보기", x: -27, z: 32, r: 3.8, stand: [-23.6, 28.5] },
+  { id: "boom", name: "폭죽 놀이터", text: "고양이 얼굴 폭죽을 쏘아 올려요", x: -39, z: -9, r: 3.2, stand: [-42, -8.4] },
 ];
 const place = (id) => PLACES.find((p) => p.id === id);
 
@@ -226,6 +231,8 @@ export function createCozy(village) {
     lantern(o, -1.95, -0.8); o.put(part(tube(0.09, 0.08, 0.18, 10), 0xb8323f, [-0.15, 0.17, 0.3])); pools.push([o.x, o.z, 6]);
   }
 
+  addPlay({ scene, quiet, glow, place, yard, lantern, string, mesh, add, box, ball, tube, seats, pools, moving, lit, flat });
+
   // ── 마을 문
   {
     const o = yard({ x: 0, z: 40 });
@@ -239,13 +246,13 @@ export function createCozy(village) {
 
   // ── 광장의 길잡이 표지판
   {
-    const o = yard({ x: -3.4, z: 10.2 }), list = PLACES.filter((p) => p.r), H = 80; o.block(0, 0, 0.3);
-    o.put(part(tube(0.09, 0.12, 3.6, 8), 0x6b4632, [0, 1.8, 0]), part(ball(0.2, 9), SNOW, [0, 3.62, 0], [0, 0, 0], [1, 0.6, 1]));
+    const o = yard({ x: -3.4, z: 10.2 }), list = PLACES.filter((p) => p.r), H = 80, top = 0.5 + (list.length - 1) * 0.43; o.block(0, 0, 0.3);
+    o.put(part(tube(0.09, 0.12, top + 0.3, 8), 0x6b4632, [0, top / 2 + 0.15, 0]), part(ball(0.2, 9), SNOW, [0, top + 0.32, 0], [0, 0, 0], [1, 0.6, 1]));
     const cv = document.createElement("canvas"), tex = new THREE.CanvasTexture(cv), faces = []; cv.width = 512; cv.height = H * list.length; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
     const draw = () => { const g = cv.getContext("2d"); g.fillStyle = "#b98355"; g.fillRect(0, 0, 512, cv.height); g.fillStyle = "#fff6e4"; g.textAlign = "center"; g.font = '58px "Do Hyeon", sans-serif'; list.forEach((p, i) => g.fillText(p.name, 256, i * H + 60, 480)); tex.needsUpdate = true; };
     draw(); document.fonts?.load('58px "Do Hyeon"', list.map((p) => p.name).join("")).then(draw).catch(() => {});
     list.forEach((p, i) => {
-      const y = 3.3 - i * 0.43, dx = p.x - o.x, dz = p.z - o.z, turn = new THREE.Matrix4().makeRotationY(Math.atan2(-dz, dx)).setPosition(0, y, 0); // 판의 +x가 그곳을 가리켜요
+      const y = top - i * 0.43, dx = p.x - o.x, dz = p.z - o.z, turn = new THREE.Matrix4().makeRotationY(Math.atan2(-dz, dx)).setPosition(0, y, 0); // 판의 +x가 그곳을 가리켜요
       o.put(...[part(box(1.9, 0.36, 0.08), 0xb98355, [0.75, 0, 0]), part(new THREE.CylinderGeometry(0.25, 0.25, 0.08, 3), 0xb98355, [1.76, 0, 0], [Math.PI / 2, 0, 0], [1, 1, 1]).translate(0, 0, 0), part(box(1.95, 0.05, 0.14), SNOW, [0.75, 0.2, 0])].map((g) => g.applyMatrix4(turn)));
       for (const s of [1, -1]) { const f = new THREE.PlaneGeometry(1.8, 0.3), uv = f.attributes.uv; for (let k = 0; k < 4; k++) uv.setY(k, 1 - (i + 1 - uv.getY(k)) / list.length); if (s < 0) f.rotateY(Math.PI); faces.push(f.translate(0.75, 0, s * 0.046).applyMatrix4(turn).translate(o.x, o.y, o.z)); }
     });
@@ -311,9 +318,9 @@ export function createCozy(village) {
   scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(wires, 3)), new THREE.LineBasicMaterial({ color: 0x1d2030 })));
   const halos = addHalos(scene, glow, bulbs), puddles = addPools(scene, glow, pools);
 
-  function update(t, dim) { // dim: 0 밤, 1 낮
+  function update(t, dim, eye) { // dim: 0 밤, 1 낮. eye: 카메라 자리
     halos.material.opacity = 0.95 - dim * 0.7; puddles.material.opacity = 0.42 * (1 - dim);
-    for (const f of moving) f(t, dim);
+    for (const f of moving) f(t, dim, eye);
   }
   update(0, 0);
   return { update, seats, onIce: (x, z) => Math.hypot(x - pond.x, z - pond.z) < ICE - 0.2 };

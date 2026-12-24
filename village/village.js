@@ -463,7 +463,8 @@ export function createVillage({ tree: festive = false, places = [] } = {}) {
   function setGuests(list) {
     for (const g of guests) { scene.remove(g.mesh); g.mesh.geometry.dispose(); g.tag.material.map.dispose(); g.tag.material.dispose(); }
     guests = list.map(({ name, look, at, spot, line, resident }, i) => {
-      const cat = catGeometry(look), mesh = add(festive && look.kind !== "tux" ? THREE.mergeGeometries([cat, ...SCARF(look.scarf ?? SCARVES[i % 4])]) : cat), tag = nameTag(name);
+      const cat = catGeometry(look), mesh = add(festive ? THREE.mergeGeometries([cat, ...(look.hat ? HAT() : SCARF(look.scarf ?? SCARVES[i % 4]))]) : cat), tag = nameTag(name);
+      if (festive && look.hat) tag.position.y = 2.75; // 모자 방울을 가리지 않게
       mesh.matrixAutoUpdate = false; mesh.add(tag); return { name, at, spot, line, resident, mesh, tag, seed: rand(i + 700), taken: false };
     });
     layout();
