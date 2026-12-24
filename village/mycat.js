@@ -1,5 +1,5 @@
 // 내 고양이 만들기. 만든 고양이는 이 브라우저에만 저장하고, 내 화면과 내 링크를 연 친구 화면에만 보여요
-import { ASKED, PATTERNS, readGuests } from "./guests.js";
+import { PATTERNS, readGuests } from "./guests.js";
 import { catGeometry, COATS } from "./village.js";
 
 const COLORS = { "하양": "#f7f4ee", "크림": "#ecd3a8", "치즈": "#eda766", "갈색": "#8f6243", "회색": "#8d9198", "까망": "#2b2a2c" };
@@ -38,26 +38,21 @@ function save(c) {
   try { localStorage.setItem("myCat", JSON.stringify(c)); } catch (e) { console.error("이 브라우저에 저장하지 못했어요", e); }
 }
 
-function choices(box, key, names, swatch) {
-  for (const n of names) {
-    const l = document.createElement("label"), i = document.createElement("input"), t = document.createElement("span");
-    i.type = "radio"; i.name = key; i.value = n; t.textContent = n; l.append(i);
-    if (swatch) { const d = document.createElement("i"); d.style.background = COLORS[n]; l.append(d); }
-    l.append(t); $(box).append(l);
+function choices(box, key) {
+  for (const n of Object.keys(COLORS)) {
+    const l = document.createElement("label"), i = document.createElement("input"), d = document.createElement("i"), t = document.createElement("span");
+    i.type = "radio"; i.name = key; i.value = n; t.textContent = n; d.style.background = COLORS[n]; l.append(i, d, t); $(box).append(l);
   }
 }
 
 // portrait(geometry, canvas, view)로 사진을 찍고, 다 만들면 enter(cat)을 불러요
 export function createMyCat(portrait, enter) {
-  const form = $("make").querySelector("form"), pick = () => Object.fromEntries(new FormData(form));
-  choices("furs", "fur", Object.keys(COLORS), true);
-  choices("patterns", "pattern", Object.keys(PATTERNS).filter((n) => !ASKED.includes(n)), false);
-  choices("marks", "patternColor", Object.keys(COLORS), true);
-  choices("tails", "tail", Object.keys(COLORS), true);
+  const form = $("make").querySelector("form"), pick = () => ({ ...FIRST, ...Object.fromEntries(new FormData(form)) }); // 무늬는 고르지 않아요. 전에 만든 고양이와 링크의 무늬는 그대로 보여요
+  choices("furs", "fur");
+  choices("tails", "tail");
   const shoot = (c, cv, view) => { const g = catGeometry(toCat({ ...c, name: "고양이" }).look); portrait(g, cv, view); g.dispose(); };
   const draw = () => {
     const c = pick();
-    $("marks").hidden = c.pattern === "없음" || c.pattern === "삼색"; // 삼색은 색이 정해져 있어요
     shoot(c, $("front"), "front"); shoot(c, $("back"), "back");
   };
   function showMine() {
