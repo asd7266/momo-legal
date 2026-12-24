@@ -201,7 +201,7 @@ for (const p of PLACES) {
 $("tour").addEventListener("click", () => $("places").showModal());
 let here = "tree"; // 볼거리에 들어서면 한 번 알려 줘요
 function enter() {
-  const p = [...PLACES].reverse().find((q) => Math.hypot(q.x - me.x, q.z - me.z) < (q.r ? q.r + 1.6 : 15)); // 트리 광장은 넓어서 맨 나중에 봐요
+  const p = [...PLACES].reverse().find((q) => Math.hypot(q.x - me.x, q.z - me.z) < (q.r ? q.r + 1.6 : 15) || Math.hypot(q.stand[0] - me.x, q.stand[1] - me.z) < 1); // 트리 광장은 넓어서 맨 나중에 봐요
   if ((p?.id ?? "") === here) return;
   here = p?.id ?? ""; if (p?.r) say(`${p.name}. ${p.text}`);
 }
@@ -216,13 +216,20 @@ function step(dt) {
   } else if (me.goal) { dx = me.goal.x - me.x; dz = me.goal.z - me.z; }
   const d = Math.hypot(dx, dz), go = Math.min(me.goal ? d : 1, (cozy.onIce(me.x, me.z) ? 8.5 : 5.2) * dt);
   if (d < 0.05) { me.goal = null; mark.visible = false; return false; }
-  const ox = me.x, oz = me.z;
+  const ox = me.x, oz = me.z, to = me.goal; // to.side: 좁은 틈에 끼었을 때 돌아 나오는 쪽
+  if (to) {
+    if (d < (to.best ?? Infinity) - 0.3) { to.best = d; to.idle = 0; }
+    else if ((to.idle += dt) > 8) { me.goal = null; mark.visible = false; return false; } // 갈 수 없는 곳이면 그만 걸어요
+    if ((to.free = (to.free ?? 0) + dt) > 0.3) to.side = 0;
+  }
   me.x += (dx / d) * go; me.z += (dz / d) * go;
   for (const o of village.obstacles) {
     const gap = Math.hypot(me.x - o.x, me.z - o.z), r = o.r + 0.5;
     if (gap < r) { // 옆으로 비켜 가기
-      const nx = (me.x - o.x) / (gap || 1), nz = (me.z - o.z) / (gap || 1), side = Math.sign(nx * dz - nz * dx) || 1;
-      me.x = o.x + nx * r - nz * -side * go * 0.7; me.z = o.z + nz * r + nx * -side * go * 0.7;
+      const near = Math.sign((me.x - o.x) * dz - (me.z - o.z) * dx) || 1; // 가려던 쪽에 가까운 옆
+      if (to) { to.free = 0; if (!to.side && to.idle > 0.6) to.side = -near; }
+      const px = (to?.side ? ox : me.x) - o.x, pz = (to?.side ? oz : me.z) - o.z, p = Math.hypot(px, pz) || 1, nx = px / p, nz = pz / p, slide = (to?.side || near * 0.7) * go;
+      me.x = o.x + nx * r - nz * slide; me.z = o.z + nz * r + nx * slide;
       if (me.goal && Math.hypot(me.goal.x - o.x, me.goal.z - o.z) < r) { me.goal = null; mark.visible = false; }
     }
   }
