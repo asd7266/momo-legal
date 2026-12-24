@@ -28,5 +28,6 @@
   { "name": "블린", "fur": "#b5dc6a", "pattern": "원시인 옷", "patternColor": "#8a5a34", "hat": true, "resident": true },
   { "name": "태비", "fur": "#2b2a2c", "pattern": "온몸 줄무늬", "patternColor": "#77757a", "scarf": "#d8263c", "resident": true },
   { "name": "반달이", "fur": "#2b2a2c", "pattern": "코 점", "patternColor": "#ffffff", "paws": "#ffffff", "eyes": ["#f7cf3a", "#f7cf3a"], "hat": true, "resident": true },
-  { "name": "간비", "fur": "#8d9198", "pattern": "점박이", "patternColor": "#ffffff", "scarf": "#3c6fc4", "resident": true }
+  { "name": "간비", "fur": "#8d9198", "pattern": "점박이", "patternColor": "#ffffff", "scarf": "#3c6fc4", "resident": true },
+  { "name": "모찌", "fur": "#fffaf0", "tail": "#f0ac2e", "pattern": "카레 콧등", "patternColor": "#f0ac2e", "eyes": ["#f4c22b", "#f4c22b"], "scarf": "#d8263c", "resident": true }
 ]
