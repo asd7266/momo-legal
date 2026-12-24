@@ -31,9 +31,9 @@ const store = {
 // 트리 앞 빨간 고양이 우편함
 function model({ x, z }) {
   const RED = 0xc92f45, CREAM = 0xfff6e4, INK = 0x2a2733, SNOW = 0xf4f7ff, box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-  const p = [part(box(0.22, 1, 0.22), 0x7a5138, [0, 0.5, 0]), part(box(1.15, 0.8, 0.9), RED, [0, 1.35, 0]), part(new THREE.CylinderGeometry(0.575, 0.575, 0.9, 20, 1, false, 0, Math.PI), RED, [0, 1.75, 0], [Math.PI / 2, 0, Math.PI / 2]),
-    part(box(0.72, 0.09, 0.04), INK, [0, 1.3, 0.46]), part(box(0.5, 0.34, 0.03), CREAM, [0.08, 1.4, 0.45], [0, 0, 0.12]), part(new THREE.SphereGeometry(0.5, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), SNOW, [0, 2.17, 0], [0, 0, 0], [0.9, 0.35, 0.85])];
-  for (const s of [-1, 1]) p.push(part(new THREE.ConeGeometry(0.2, 0.4, 4), RED, [s * 0.36, 2.35, 0.3], [0, Math.PI / 4, s * -0.2], [1, 1, 0.6]), part(new THREE.SphereGeometry(0.06, 8, 8), INK, [s * 0.24, 1.85, 0.44]));
+  const p = [part(box(0.22, 1, 0.22), 0x7a5138, [0, 0.5, 0]), part(box(1.15, 0.8, 0.9), RED, [0, 1.35, 0]), part(new THREE.CylinderGeometry(0.575, 0.575, 0.9, 20, 1, false, 0, Math.PI), RED, [0, 1.75, 0], [0, Math.PI / 2, Math.PI / 2]),
+    part(box(0.72, 0.09, 0.04), INK, [0, 1.3, 0.46]), part(box(0.5, 0.34, 0.03), CREAM, [0.08, 1.4, 0.45], [0, 0, 0.12]), part(new THREE.SphereGeometry(0.5, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), SNOW, [0, 2.22, 0], [0, 0, 0], [0.9, 0.35, 0.85])];
+  for (const s of [-1, 1]) p.push(part(new THREE.ConeGeometry(0.2, 0.4, 4), RED, [s * 0.36, 2.35, 0.3], [0, Math.PI / 4, s * -0.2], [1, 1, 0.6]), part(new THREE.SphereGeometry(0.06, 8, 8), INK, [s * 0.22, 1.92, 0.45]));
   const m = new THREE.Mesh(THREE.mergeGeometries(p.map((g) => (g.index ? g.toNonIndexed() : g))), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }));
   m.position.set(x, heightAt(x, z), z); m.castShadow = m.receiveShadow = true; return m;
 }
