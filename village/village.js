@@ -202,6 +202,31 @@ export const selfLit = (mat, k) => { mat.onBeforeCompile = (s) => { s.fragmentSh
 // tree: 한가운데를 큰 트리 자리로 비우고, 표지판과 모모를 그 앞으로 옮겨요. 릴스는 tree 없이 써요
 export const TREE_R = 7;
 
+// 발걸음: 낮은 곳만 앞뒤로 움직여요. gait = (걸음 위상, 걷는 중이면 1). 땅을 딛는 발은 몸이 나아가는 만큼 뒤로 가서 미끄러져 보이지 않아요
+const STEP = 0.2, pace = (seed) => 0.65 + seed * 0.3, stepRate = (seed) => (pace(seed) * Math.PI) / (2 * STEP), RUN = 13;
+function walkingMat() {
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }), gait = { value: new THREE.Vector2() };
+  mat.userData.gait = gait.value;
+  mat.onBeforeCompile = (s) => {
+    s.uniforms.gait1 = gait;
+    s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>
+      #ifdef USE_INSTANCING
+        attribute vec2 gait;
+      #else
+        uniform vec2 gait1;
+      #endif`).replace("#include <begin_vertex>", `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+        vec2 g = gait;
+      #else
+        vec2 g = gait1;
+      #endif
+      float low = g.y * (1.0 - smoothstep(0.12, 0.42, position.y)), side = smoothstep(-0.08, 0.08, position.x) * 2.0 - 1.0;
+      transformed.z -= low * side * cos(g.x) * ${STEP.toFixed(2)};
+      transformed.y += low * max(0.0, side * sin(g.x)) * 0.13;`);
+  };
+  return mat;
+}
+
 // 산책: 막히지 않는 곧은 길을 골라 걷고, 닿으면 바로 다음 길을 골라요. 이미 안에 들어와 있는 자리는 막힌 것으로 치지 않아요
 const PAD = 0.55, roamR = () => WORLD_R - 3, TREE_WALK_R = 15, SPOT_WALK_R = 4.5; // 이름표 단 고양이는 트리 둘레에서, spot이 있으면 그 자리 근처에서만 걸어요
 export const pathClear = (a, b, blocks) => blocks.every((o) => {
@@ -222,10 +247,10 @@ export function roam(c, dt, blocks, reach = roamR(), [hx, hz] = [0, 0]) {
     if (Math.hypot(to.x - hx, to.z - hz) < reach && blocks.every((o) => Math.hypot(to.x - o.x, to.z - o.z) > o.r + PAD) && pathClear(c, to, blocks)) c.goal = to;
   }
   if (!c.goal) return false;
-  const dx = c.goal.x - c.x, dz = c.goal.z - c.z, d = Math.hypot(dx, dz), go = Math.min(d, (1.3 + c.seed * 0.7) * dt), turn = Math.atan2(dx, dz) - c.rot;
+  const dx = c.goal.x - c.x, dz = c.goal.z - c.z, d = Math.hypot(dx, dz), turn = Math.atan2(dx, dz) - c.rot, go = Math.min(d, pace(c.seed) * dt * Math.max(0, Math.cos(turn))); // 몸을 돌린 만큼만 나아가요
   if (d < 0.05) { c.goal = null; return true; }
   c.x += (dx / d) * go; c.z += (dz / d) * go;
-  c.rot += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 5);
+  c.rot += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 3);
   return true;
 }
 export function createVillage({ tree: festive = false, places = [], residents: people = 0 } = {}) {
@@ -234,6 +259,7 @@ export function createVillage({ tree: festive = false, places = [], residents: p
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0x24345c, 45, 125 * wide);
   const vertexMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
+  const catMat = () => (festive ? walkingMat() : vertexMat); // 릴스의 고양이는 예전처럼 통통 걸어요
   const add = (geo, mat = vertexMat, cast = true) => {
     const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = true; scene.add(m); return m;
   };
@@ -407,6 +433,7 @@ export function createVillage({ tree: festive = false, places = [], residents: p
   let momoPose = null; // 릴스에서만 정해요. null이면 스스로 서 있어요
   const residents = Object.fromEntries(COAT_IDS.map((id) => [id, null]));
   const coatGeo = Object.fromEntries(COAT_IDS.map((id, i) => [id, !festive ? catGeometry(COATS[id]) : THREE.mergeGeometries([catGeometry(COATS[id]), ...(i % 2 ? HAT() : SCARF(SCARVES[i / 2]))])]));
+  const addCat = (geo) => { const m = add(geo, catMat()); m.matrixAutoUpdate = false; m.matrix.gait = m.material.userData.gait; return m; }, residentMat = catMat();
   let guests = []; // 이름표 단 고양이. resident면 주민 한 마리를 대신하고, 아니면 주민 수에 세지 않아요
   let cats = [], blocks = [], before = 0, count = 0, sunrise = 0, gathered = false;
 
@@ -445,7 +472,7 @@ export function createVillage({ tree: festive = false, places = [], residents: p
     const out = [{ x: 1.4, z: 14.2, rot: -0.5, y: 0 }];
     for (let k = 0; out.length < n; k++) {
       const a = 5.6 + k * 2.4, r = 8.8 + rand(k + 500) * (5.5 + k * 0.05), x = Math.sin(a) * r, z = Math.cos(a) * r;
-      if (free(x, z, 0.6) && keep.every(([kx, kz, d]) => Math.hypot(kx - x, kz - z) > d) && out.every((o) => Math.hypot(o.x - x, o.z - z) > 2.8)) out.push({ x, z, rot: a + (rand(k + 900) - 0.5) * 1.2, y: 0 });
+      if (free(x, z, 0.6) && pathClear({ x, z }, { x: Math.sin(a) * 8.3, z: Math.cos(a) * 8.3 }, [...obstacles, ...quiet]) && keep.every(([kx, kz, d]) => Math.hypot(kx - x, kz - z) > d) && out.every((o) => Math.hypot(o.x - x, o.z - z) > 2.8)) out.push({ x, z, rot: a + (rand(k + 900) - 0.5) * 1.2, y: 0 });
     }
     return out.slice(0, n);
   }
@@ -478,7 +505,8 @@ export function createVillage({ tree: festive = false, places = [], residents: p
       const list = cats.filter((c) => c.coat === id);
       if (residents[id]) { scene.remove(residents[id]); residents[id].dispose(); residents[id] = null; }
       if (!list.length) continue;
-      const m = residents[id] = new THREE.InstancedMesh(coatGeo[id], vertexMat, list.length);
+      const m = residents[id] = new THREE.InstancedMesh(coatGeo[id], residentMat, list.length);
+      if (festive) coatGeo[id].setAttribute("gait", new THREE.InstancedBufferAttribute(new Float32Array(list.length * 2), 2));
       m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.userData.list = list; scene.add(m);
     }
   }
@@ -496,11 +524,11 @@ export function createVillage({ tree: festive = false, places = [], residents: p
     tag.scale.set(3.6, 0.45, 1); tag.position.y = 2.35; return tag;
   }
   function setGuests(list) {
-    for (const g of guests) { scene.remove(g.mesh); g.mesh.geometry.dispose(); g.tag.material.map.dispose(); g.tag.material.dispose(); }
+    for (const g of guests) { scene.remove(g.mesh); g.mesh.geometry.dispose(); if (festive) g.mesh.material.dispose(); g.tag.material.map.dispose(); g.tag.material.dispose(); }
     guests = list.map(({ name, look, at, spot, line, resident }, i) => {
-      const cat = catGeometry(look), mesh = add(festive ? THREE.mergeGeometries([cat, ...(look.hat ? HAT() : SCARF(look.scarf ?? SCARVES[i % 4]))]) : cat), tag = nameTag(name);
+      const cat = catGeometry(look), mesh = addCat(festive ? THREE.mergeGeometries([cat, ...(look.hat ? HAT() : SCARF(look.scarf ?? SCARVES[i % 4]))]) : cat), tag = nameTag(name);
       if (festive && look.hat) tag.position.y = 2.75; // 모자 방울을 가리지 않게
-      mesh.matrixAutoUpdate = false; mesh.add(tag); return { name, at, spot, line, resident, mesh, tag, seed: rand(i + 700), taken: false };
+      mesh.add(tag); return { name, at, spot, line, resident, mesh, tag, seed: rand(i + 700), taken: false };
     });
     layout();
   }
@@ -570,13 +598,14 @@ export function createVillage({ tree: festive = false, places = [], residents: p
   const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ map: glow, color: 0xffffff, size: 0.32, transparent: true, depthWrite: false, opacity: 0.9 }));
   snow.frustumCulled = false; scene.add(snow);
 
+  const gaitAt = (t, seed, moving) => (t * (moving === true ? RUN : moving) + seed) % (Math.PI * 2); // moving은 걸음 빠르기. true면 뛰어요
   function pose(t, seed, moving) {
-    const hop = moving ? Math.abs(Math.sin(t * 9 + seed)) : 0, breathe = Math.sin(t * 2.2 + seed * 20) * 0.018;
-    return { lift: hop * 0.22, sx: 1 - hop * 0.04 - breathe, sy: 1 + hop * 0.06 + breathe, lean: moving ? Math.sin(t * 9 + seed) * 0.07 : 0 };
+    const hop = moving && !festive ? Math.abs(Math.sin(t * 9 + seed)) : 0, breathe = Math.sin(t * 2.2 + seed * 20) * 0.018;
+    return { lift: hop * 0.22, sx: 1 - hop * 0.04 - breathe, sy: 1 + hop * 0.06 + breathe, lean: !moving ? 0 : festive ? Math.sin(gaitAt(t, seed, moving)) * 0.025 : Math.sin(t * 9 + seed) * 0.07 };
   }
-  const E = new THREE.Euler();
+  const E = new THREE.Euler(); M.gait = new THREE.Vector2();
   function catMatrix(out, x, z, rot, t, seed, moving, extraY = 0) {
-    const p = pose(t, seed, moving);
+    const p = pose(t, seed, moving); out.gait?.set(moving ? gaitAt(t, seed, moving) : 0, moving ? 1 : 0);
     return out.compose(V.set(x, heightAt(x, z) + p.lift + extraY, z), Q.setFromEuler(E.set(0, rot, p.lean)), S.set(p.sx, p.sy, p.sx));
   }
 
@@ -598,18 +627,18 @@ export function createVillage({ tree: festive = false, places = [], residents: p
           const f = Math.max(0, k); x = c.from.x + (c.x - c.from.x) * f; z = c.from.z + (c.z - c.from.z) * f;
           rot = Math.atan2(c.x - c.from.x, c.z - c.from.z); moving = f > 0;
         } else if (c.walks) {
-          moving = dt > 0 && roam(c, dt, walkBlocks); ({ x, z, rot } = c);
+          moving = dt > 0 && roam(c, dt, walkBlocks) && stepRate(c.seed); ({ x, z, rot } = c);
         } else if (!gathered && c.seed < 0.35) { // 몇 마리는 제자리 근처를 맴돌아요
           const w = t * 0.7 + c.seed * 40; x += Math.sin(w) * 0.4; z += Math.cos(w) * 0.4; rot = w + Math.PI / 2; moving = true;
         } else if (!gathered) rot += Math.sin(t * 0.6 + c.seed * 30) * 0.35;
         catMatrix(M, x, z, rot, t, c.seed * 6, moving, k < 1 ? 0 : c.y);
         if (k < 1) M.scale(S.setScalar(Math.max(0.0001, smooth(0, 0.15, k)))); // 문에서 쏙 나와요
-        c.now = { x, z }; mesh.setMatrixAt(i, M);
+        c.now = { x, z }; mesh.setMatrixAt(i, M); mesh.geometry.attributes.gait?.setXY(i, M.gait.x, M.gait.y);
       });
-      mesh.instanceMatrix.needsUpdate = true;
+      mesh.instanceMatrix.needsUpdate = true; if (festive) mesh.geometry.attributes.gait.needsUpdate = true;
     }
     for (const g of company) {
-      const moving = g.walks && dt > 0 && strollByTree(g, dt, blocks, company);
+      const moving = g.walks && dt > 0 && strollByTree(g, dt, blocks, company) && stepRate(g.seed);
       catMatrix(g.mesh.matrix, g.x, g.z, g.rot + (gathered || g.walks ? 0 : Math.sin(t * 0.6 + g.seed * 30) * 0.35), t, g.seed * 6, moving, g.y); g.now = { x: g.x, z: g.z };
     }
     const a = snowGeo.attributes.position;
@@ -626,7 +655,7 @@ export function createVillage({ tree: festive = false, places = [], residents: p
   return {
     setDoor, setChairs, lightWindows, setMomo: (p) => { momoPose = p; }, houses,
     setSun, scene, ground, chairs, sign, obstacles, quiet, momo, setCount, setSunrise, update, catMatrix,
-    snow, catMesh: (id) => { const m = add(coatGeo[id]); m.matrixAutoUpdate = false; return m; },
+    snow, catMesh: (id) => addCat(coatGeo[id]),
     setGuests, takeGuest: (i) => { guests[i].taken = true; guests[i].now = null; return guests[i].mesh; }, get guests() { return guests; },
     get cats() { return cats; }, get count() { return count; }, get sunrise() { return sunrise; }, get gathered() { return gathered; },
   };
