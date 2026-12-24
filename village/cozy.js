@@ -23,7 +23,7 @@ export const PLACES = [
 ];
 const place = (id) => PLACES.find((p) => p.id === id);
 
-export function createCozy(village) {
+export function createCozy(village, hear = () => {}) { // hear(소리 이름, x, z, 크기)
   const { scene, obstacles, houses, quiet } = village, glow = glowTexture();
   const solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), lit = new THREE.MeshBasicMaterial({ vertexColors: true });
   const still = [], bright = [], bulbs = [], pools = [], seats = [], moving = []; // moving: (t, dim) => 움직임
@@ -231,7 +231,7 @@ export function createCozy(village) {
     lantern(o, -1.95, -0.8); o.put(part(tube(0.09, 0.08, 0.18, 10), 0xb8323f, [-0.15, 0.17, 0.3])); pools.push([o.x, o.z, 6]);
   }
 
-  addPlay({ scene, quiet, glow, place, yard, lantern, string, mesh, add, box, ball, tube, seats, pools, moving, lit, flat });
+  addPlay({ scene, quiet, glow, place, yard, lantern, string, mesh, add, box, ball, tube, seats, pools, moving, lit, flat, hear });
 
   // ── 마을 문
   {

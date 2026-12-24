@@ -4,6 +4,7 @@ import { createTree, TREE_H } from "./tree.js";
 import { createXmas } from "./xmas.js";
 import { createCozy, PLACES } from "./cozy.js";
 import { readGuests } from "./guests.js";
+import { createSound } from "./sound.js";
 import { createMyCat, fromHash, myHash } from "./mycat.js";
 import { clockText, gatherAt, nextSky, sunAt } from "./clock.js";
 import { addWish, CAT_WISHES, countVisit, isMine, loadWishes, MAX_BODY, removeWish, reportWish } from "./wishes.js";
@@ -40,7 +41,8 @@ const town = await (async () => {
 const village = createVillage({ tree: !film, places: film ? [] : PLACES, residents: film ? 0 : town?.residents }); // 릴스는 트리 없는 마을 그대로
 const tree = film ? null : createTree(village.scene);
 const xmas = film ? null : createXmas(village);
-const cozy = film ? null : createCozy(village);
+const sound = film ? null : createSound(PLACES);
+const cozy = film ? null : createCozy(village, (...from) => sound.at(...from));
 village.snow.visible = !calm;
 
 let slow = false, lag = 0, tick = 0; // 느린 폰에서는 화면을 덜 촘촘하게 그려요
@@ -321,7 +323,7 @@ $("write").querySelector("form").addEventListener("submit", async (e) => {
     const w = await addWish($("name").value.trim(), $("body").value.trim());
     wishes.push(w); tree.setWishes(wishes); showCount(++total);
     e.target.reset(); $("count").textContent = `0/${MAX_BODY}`; $("write").close();
-    lookAtTree(tree.spot(w.id)); tree.drop(w.id, performance.now() / 1000 + 0.5); say("소원을 트리에 걸었어요.");
+    lookAtTree(tree.spot(w.id)); tree.drop(w.id, performance.now() / 1000 + 0.5); sound.play("bell", 0.5); say("소원을 트리에 걸었어요.");
   } catch (err) { $("oops").textContent = err.message; $("oops").hidden = false; }
   $("hang").disabled = false;
 });
@@ -365,9 +367,10 @@ function frame(ms) {
   if (go !== skyLabel) { skyLabel = go; $("sky").title = go; $("sky").setAttribute("aria-label", go); }
   $("sky").classList.toggle("day", sun.alt > -3);
   if (hintUntil && ms > hintUntil) { hintUntil = 0; $("hint").textContent = ""; }
+  let walking = false;
   if (me.mesh) {
     if (keys.size || me.sitting?.over?.(calm ? 2 : t)) standUp(); // 눈썰매는 다 내려가면 저절로 내려요
-    const walking = !orbit && !me.sitting && step(dt), seat = me.sitting, at = seat?.view ?? me; // 볼거리에 앉으면 그곳을 가운데에 두고 봐요
+    walking = !orbit && !me.sitting && step(dt); const seat = me.sitting, at = seat?.view ?? me; // 볼거리에 앉으면 그곳을 가운데에 두고 봐요
     if (seat?.move) { seat.move(calm ? 2 : t); Object.assign(me, { x: seat.x, z: seat.z, rot: seat.rot }); }
     village.catMatrix(me.mesh.matrix, me.x, me.z, me.rot, t, 0, walking && !cozy.onIce(me.x, me.z), seat ? seat.y : 0); // 얼음 위에서는 미끄러져요
     if (seat?.tilt) me.mesh.matrix.multiply(slope.makeRotationX(seat.tilt));
@@ -397,6 +400,7 @@ function frame(ms) {
   village.update(calm ? 0 : t, me.mesh ? me : undefined);
   const day = smooth(-4, 6, sun.alt);
   tree.update(calm ? 2 : t, day); xmas.update(calm ? 2 : t, day); cozy.update(calm ? 2 : t, day, camera.position);
+  sound.update(dt, me, { night: 1 - day, walking, ice: cozy.onIce(me.x, me.z), sledding: me.sitting?.spot === "sled" });
   if (me.mesh && !orbit) talk();
   renderer.shadowMap.autoUpdate = !slow; renderer.shadowMap.needsUpdate = slow && ++tick % 3 === 0; // 느린 폰은 그림자를 세 번에 한 번만 그려요
   renderer.render(village.scene, camera);

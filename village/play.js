@@ -2,6 +2,7 @@
 import * as THREE from "./three.min.js";
 import { heightAt, part, rand, selfLit, smooth } from "./village.js";
 import { addHalos } from "./xmas.js";
+import { justNow } from "./sound.js";
 
 const TAU = Math.PI * 2, WARM = 0xffc46b, SNOW = 0xf4f7ff, WOOD = 0x7a5138, CREAM = 0xf4ead8, RED = 0xc92f45, GOLD = 0xf6c453, INK = 0x2a2733, PINK = 0xf0a7b8;
 const PARTY = [0xffd27a, 0xff5a4a, 0x6fe08a, 0x5ab4ff, 0xff7ac0];
@@ -28,7 +29,7 @@ const SHAPES = [
   [...arc(50, (k) => [Math.cos(k * TAU) * 0.8 - 0.2, Math.sin(k * TAU) * 0.48, 0]), ...line(10, [0.6, 0], [1.1, 0.45]), ...line(10, [0.6, 0], [1.1, -0.45]), ...line(10, [1.1, 0.45], [1.1, -0.45]), ...arc(6, (k) => [-0.62 + Math.cos(k * TAU) * 0.05, 0.12 + Math.sin(k * TAU) * 0.05, 0])], // 물고기
 ];
 
-export function addPlay({ scene, quiet, glow, place, yard, lantern, string, mesh, add, box, ball, tube, seats, pools, moving, lit, flat }) {
+export function addPlay({ scene, quiet, glow, place, yard, lantern, string, mesh, add, box, ball, tube, seats, pools, moving, lit, flat, hear }) {
   const thick = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide }), O = new THREE.Object3D(), soft = selfLit(thick.clone(), 0.3); // 밤에도 색이 보이게
   const show = (o, list, m) => { const g = add(list.map((g) => g.applyMatrix4(m).translate(o.x, o.y, o.z)), soft); g.castShadow = g.receiveShadow = true; };
   const cone = (r, h, s = 12) => new THREE.ConeGeometry(r, h, s), ring = (r, w, s = 24) => new THREE.TorusGeometry(r, w, 8, s);
@@ -168,8 +169,10 @@ export function addPlay({ scene, quiet, glow, place, yard, lantern, string, mesh
     let n = 0;
     const dot = (x, y, z, alpha, size) => { if (n >= MAX) return; pos.setXYZ(n, x, y, z); col.setXYZW(n, C.r, C.g, C.b, alpha); big.setX(n++, size); };
     const UP = 1.2, LIFE = 3.2;
-    function shot(id, age, to, start, eye, bright) {
+    let step = 0, before = 0; // 지난 화면부터 흐른 시간. 소리를 한 번씩만 내는 데 써요
+    function shot(id, age, to, start, eye, bright, loud = 1) {
       if (age < 0 || age > UP + LIFE) return;
+      if (justNow(age, step)) hear("launch", start[0], start[2], 0.35 * bright * loud); else if (justNow(age - UP, step)) hear("boom", to[0], to[2], 0.9 * bright * loud);
       const shape = SHAPES[id % SHAPES.length], a = PARTY[Math.floor(rand(id + 7) * 5)], b = PARTY[Math.floor(rand(id + 77) * 5)];
       if (age < UP) { C.set(WARM); for (let i = 0; i < 14; i++) { const k = Math.max(0, age / UP - i * 0.018), e = 1 - (1 - k) ** 2; dot(start[0] + (to[0] - start[0]) * k, start[1] + (to[1] - start[1]) * e, start[2] + (to[2] - start[2]) * k, bright * (1 - i / 14), 1.1 - i * 0.05); } return; }
       const s = age - UP, size = (7 + rand(id + 3) * 2.5) * (1 - Math.exp(-3.2 * s)), yaw = Math.atan2(eye.x - to[0], eye.z - to[2]), c = Math.cos(yaw), w = Math.sin(yaw), fade = bright * (1 - smooth(1.1, LIFE, s));
@@ -180,10 +183,10 @@ export function addPlay({ scene, quiet, glow, place, yard, lantern, string, mesh
       });
     }
     moving.push((t, dim, eye) => {
-      n = 0;
+      n = 0; step = t - before; before = t; if (step > 0.5) step = 0; // 다른 앱에 다녀오면 밀린 소리는 건너뛰어요
       if (eye && dim < 0.9) for (let i = 0; i < 3; i++) { // 밤에는 마을 둘레에서 가끔 저절로 터져요
         const k = t / 10 + i / 3, id = Math.floor(k) * 3 + i, g = rand(id + 11) * TAU, r = 38 + rand(id + 21) * 14, x = Math.cos(g) * r, z = Math.sin(g) * r;
-        shot(id, (k % 1) * 10, [x, 15 + rand(id + 31) * 8, z], [x, 0, z], eye, 1 - dim);
+        shot(id, (k % 1) * 10, [x, 15 + rand(id + 31) * 8, z], [x, 0, z], eye, 1 - dim, 0.4); // 저절로 터지는 폭죽은 멀리서 작게 들려요
       }
       if (eye && fired !== null) { const k = (t - fired) % 19; for (let i = 0; i < 18; i++) { const g = [-11, 10, 0, -15, 15, -5, 6][i % 7], y = [25, 31, 37, 34, 26, 30, 24][i % 7], z = at(g, 36 + rand(i + 541) * 8); // 그림이 겹치지 않게 자리를 돌아가며 써요
         shot(i + 1, k - i * 0.8, [o.x + z.x, y, o.z + z.z], [o.x + gun.x, o.y + 1.3, o.z + gun.z], eye, 1); } }
