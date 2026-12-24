@@ -16,7 +16,7 @@
   { "name": "율무", "fur": "#e0c49c", "pattern": "턱시도", "patternColor": "#ffffff", "hat": true, "resident": true },
   { "name": "후추", "fur": "#74777d", "pattern": "턱시도", "patternColor": "#ffffff", "hat": true, "resident": true },
   { "name": "핍스", "fur": "#2b2a2c", "scarf": "#f2b233", "resident": true },
-  { "name": "쪼꼬", "fur": "#3b2a22", "pattern": "눈썹 점", "patternColor": "#a8683a", "paws": "#a8683a", "scarf": "#d8263c", "resident": true },
+  { "name": "쪼꼬", "fur": "#2b2a2c", "pattern": "눈썹 점", "patternColor": "#a8683a", "paws": "#a8683a", "scarf": "#d8263c", "resident": true },
   { "name": "꼬양이", "fur": "#c62f2f", "pattern": "센 눈썹", "patternColor": "#1f1c1a", "scarf": "#2b2a2c", "resident": true },
   { "name": "라똥이", "fur": "#ffffff", "pattern": "온몸 줄무늬", "patternColor": "#f58fb0", "scarf": "#2f8a5a", "resident": true }
 ]
