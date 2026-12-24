@@ -61,13 +61,13 @@ const MILK_BODY = [[0.12, -0.15, 1, 0.62], [-0.9, 0.2, -0.4, 0.5]]; // 배와 �
 const CURRY_BODY = [[0.3, 0.3, -0.9, 0.75], [-0.72, -0.2, 0.68, 0.42]]; // 등과 옆구리
 export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true, tail = fur, eyes, camera, paws }) {
   const ball = (r, s = 20) => new THREE.SphereGeometry(r, s, Math.round(s * 0.7));
-  const ear = (side) => (kind === "calico" ? (side < 0 ? 0xe3a167 : 0x4a4440) : kind === "curry" ? mark : (kind === "patch" || kind === "face") && side > 0 ? mark : fur);
-  const paw = paws ?? (kind === "malinois" || kind === "milk" ? mark : fur);
-  const fine = kind === "curry" || kind === "milk" || (eyes && !kind); // 코와 ㅅ자 입, 귀 안쪽까지 그리는 고양이. 호떡은 코와 입술이 카레색이에요
+  const ear = (side) => (kind === "calico" ? (side < 0 ? 0xe3a167 : 0x4a4440) : kind === "curry" ? mark : kind === "persian" ? 0x6b4429 : (kind === "patch" || kind === "face") && side > 0 ? mark : fur);
+  const paw = paws ?? (kind === "malinois" || kind === "milk" || kind === "persian" ? mark : fur);
+  const fine = kind === "curry" || kind === "milk" || kind === "persian" || (eyes && !kind); // 코와 ㅅ자 입, 귀 안쪽까지 그리는 고양이. 호떡은 코와 입술이 카레색이에요
   const p = [
     part(ball(0.42), fur, [0, 0.48, 0], [0, 0, 0], [1, 1.1, 0.9]),
     part(ball(0.6, 26), fur, [0, 1.2, 0.02], [0, 0, 0], [1.06, 0.93, 0.93]),
-    ...(kind === "question" ? [] : [part(new THREE.CapsuleGeometry(0.075, 0.45, 4, 8), tail, [0.12, 0.5, -0.5], [-0.7, 0, -0.35])]),
+    part(new THREE.CapsuleGeometry(0.075, 0.45, 4, 8), tail, [0.12, 0.5, -0.5], [-0.7, 0, -0.35]),
     ...(fine ? [-1, 1].map((s) => part(new THREE.TorusGeometry(0.05, kind === "curry" ? 0.021 : 0.014, 6, 12, Math.PI * 0.85), kind === "curry" ? 0xe8980f : ink, [s * 0.049, 1.115, 0.578], [0.1, s * 0.08, Math.PI * (s < 0 ? 1.05 : 1.1)]))
       : [part(new THREE.TorusGeometry(0.1, 0.024, 6, 12, Math.PI * 0.8), ink, [0, 1.09, 0.565], [-0.12, 0, Math.PI * 1.1])]),
   ];
@@ -113,10 +113,10 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
     part(ball(0.02, 8), 0xffffff, [-0.028, 0.61, 0.685]));
   if (kind === "star") p.push(part(new THREE.OctahedronGeometry(0.1), mark, [0, 1.52, 0.44], [-0.6, 0, 0], [1, 1.3, 0.5]));
   const spots = { face: FACE_SPOTS, malinois: MALINOIS_SPOTS, blush: BLUSH_SPOTS, curry: CURRY_SPOTS, milk: MILK_SPOTS, buzz: BUZZ_SPOTS, brow: MALINOIS_SPOTS }[kind] ?? [];
-  const cap = (r, [x, y, z, size], pos, scale) => {
+  const cap = (r, [x, y, z, size], pos, scale, color = mark) => {
     const spot = new THREE.SphereGeometry(r, 24, 8, 0, Math.PI * 2, 0, size);
     spot.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(x, y, z).normalize()));
-    p.push(part(spot, mark, pos, [0, 0, 0], scale));
+    p.push(part(spot, color, pos, [0, 0, 0], scale));
   };
   for (const s of spots) cap(0.613, s, [0, 1.2, 0.02], [1.06, 0.93, 0.93]); // 얼굴의 둥근 얼룩. 진도리는 얼룩 속 눈을 밝게 그려요
   if (kind === "curry" || kind === "milk") {
@@ -132,10 +132,14 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
     const h = new THREE.Shape(); h.moveTo(0, -0.15); h.bezierCurveTo(-0.3, 0.05, -0.13, 0.22, 0, 0.09); h.bezierCurveTo(0.13, 0.22, 0.3, 0.05, 0, -0.15);
     p.push(part(new THREE.ExtrudeGeometry(h, { depth: 0.05, bevelEnabled: false }), 0xffffff, [0, 0.52, 0.345], [-0.08, 0, 0], [1.15, 1.15, 1]));
   }
-  if (kind === "question") for (const [pos, k] of [[[0, 0.58, 0.385], 0.85], [[0.74, 0.95, -0.3], 2.6]]) p.push( // 배와 꼬리가 물음표
-    part(new THREE.TorusGeometry(0.1, 0.03, 8, 20, Math.PI * 1.5).rotateZ(-Math.PI / 2).scale(k, k, k), mark, pos),
-    part(new THREE.CapsuleGeometry(0.03, 0.05, 4, 8).scale(k, k, k), mark, [pos[0], pos[1] - 0.13 * k, pos[2]]),
-    part(ball(0.038 * k, 12), mark, [pos[0], pos[1] - 0.245 * k, pos[2]]));
+  if (kind === "persian") { // 연한 갈색, 진한 갈색, 하양이 섞인 긴 털. 볼과 가슴, 꼬리가 복슬복슬해요
+    for (const s of MILK_SPOTS) cap(0.613, s, [0, 1.2, 0.02], [1.06, 0.93, 0.93]);
+    for (const s of [[0.62, 0.75, 0.25, 0.5], [-0.75, 0.55, -0.35, 0.6]]) cap(0.609, s, [0, 1.2, 0.02], [1.06, 0.93, 0.93], 0x6b4429);
+    cap(0.43, [-0.6, 0.1, -0.75, 0.8], [0, 0.48, 0], [1, 1.1, 0.9], 0x6b4429);
+    for (const s of [-1, 1]) for (const [x, y, r] of [[0.53, 1.06, 0.16], [0.44, 0.9, 0.15]]) p.push(part(ball(r, 16), fur, [s * x, y, 0.12]));
+    for (const [x, y, z, r] of [[-0.2, 0.7, 0.26, 0.15], [0.2, 0.7, 0.26, 0.15], [-0.09, 0.62, 0.32, 0.15], [0.09, 0.62, 0.32, 0.15], [0, 0.52, 0.31, 0.13]]) p.push(part(ball(r, 16), mark, [x, y, z], [0, 0, 0], [1, 1, 0.75]));
+    p.push(part(ball(0.17, 14), 0x6b4429, [0.2, 0.72, -0.66], [-0.7, 0, -0.35], [1, 1.7, 1]));
+  }
   if (kind === "tough") { // 치켜뜬 눈썹과 볼의 반창고. 꼬양이는 성격이 깡패예요
     for (const s of [-1, 1]) p.push(part(new THREE.CapsuleGeometry(0.03, 0.15, 4, 8), mark, [s * 0.21, 1.4, 0.515], [-0.25, s * 0.35, s * -1.2], [1, 1, 0.7]));
     for (const r of [0.8, -0.8]) p.push(part(new THREE.BoxGeometry(0.17, 0.055, 0.03), 0xf6dfb8, [0.41, 1.07, 0.435], [0.2, 0.75, r]));
