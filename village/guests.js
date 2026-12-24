@@ -1,7 +1,7 @@
 // 댓글로 신청한 고양이 목록(guests.json)을 읽어요. 잘못 적은 고양이는 빼고 이유를 알려요
 export const MAX_GUESTS = 30;
-export const PATTERNS = { "없음": undefined, "줄무늬": "tabby", "삼색": "calico", "얼룩": "patch", "이마 줄": "stripe", "별": "star", "얼굴 얼룩": "face", "말리노이즈": "malinois", "턱시도": "tux", "볼터치": "blush" };
-export const ASKED = ["얼굴 얼룩", "말리노이즈", "턱시도", "볼터치"]; // 댓글로 신청한 고양이만 써요
+export const PATTERNS = { "없음": undefined, "줄무늬": "tabby", "삼색": "calico", "얼룩": "patch", "이마 줄": "stripe", "별": "star", "얼굴 얼룩": "face", "말리노이즈": "malinois", "턱시도": "tux", "볼터치": "blush", "카레 콧등": "curry" };
+export const ASKED = ["얼굴 얼룩", "말리노이즈", "턱시도", "볼터치", "카레 콧등"]; // 댓글로 신청한 고양이만 써요
 const HEX = /^#[0-9a-f]{6}$/i;
 const num = (hex) => parseInt(hex.slice(1), 16);
 const bright = (hex) => { const n = num(hex); return (n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11; };
