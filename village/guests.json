@@ -1,5 +1,5 @@
 [
-  { "name": "진도리", "fur": "#ffffff", "pattern": "얼굴 얼룩", "patternColor": "#2b2a2c", "resident": true },
+  { "name": "진도리", "fur": "#ffffff", "pattern": "얼굴 얼룩", "patternColor": "#2b2a2c", "resident": true, "spot": [1.4, 14.2, -0.5] },
   { "name": "그레이", "fur": "#8d9198", "pattern": "턱시도", "patternColor": "#fbfaf8", "eyes": ["#e8a050", "#a8cc70"], "resident": true },
   { "name": "문여원", "fur": "#fbeedd", "pattern": "볼터치", "patternColor": "#f6a6ae", "resident": true },
   { "name": "저능도환", "fur": "#f0ac2e", "pattern": "우유 입가", "patternColor": "#fffaf0", "resident": true },

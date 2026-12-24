@@ -178,15 +178,23 @@ export const selfLit = (mat, k) => { mat.onBeforeCompile = (s) => { s.fragmentSh
 export const TREE_R = 7;
 
 // 산책: 막히지 않는 곧은 길을 골라 걷고, 닿으면 바로 다음 길을 골라요. 이미 안에 들어와 있는 자리는 막힌 것으로 치지 않아요
-const PAD = 0.55, ROAM_R = WORLD_R - 3;
+const PAD = 0.55, ROAM_R = WORLD_R - 3, TREE_WALK_R = 15, SPOT_WALK_R = 4.5; // 이름표 단 고양이는 트리 둘레에서, spot이 있으면 그 자리 근처에서만 걸어요
 export const pathClear = (a, b, blocks) => blocks.every((o) => {
   const dx = b.x - a.x, dz = b.z - a.z, k = Math.min(1, Math.max(0, ((o.x - a.x) * dx + (o.z - a.z) * dz) / (dx * dx + dz * dz || 1)));
   return Math.hypot(a.x + dx * k - o.x, a.z + dz * k - o.z) > o.r + PAD || Math.hypot(a.x - o.x, a.z - o.z) < o.r + PAD;
 });
-export function roam(c, dt, blocks) {
+export function strollByTree(c, dt, blocks, cats) {
+  const others = cats.filter((o) => o !== c);
+  if (c.goal) { // 바로 앞에 다른 고양이가 있으면 길을 바꿔요
+    const a = Math.atan2(c.goal.x - c.x, c.goal.z - c.z), ahead = Math.min(1.2, Math.hypot(c.goal.x - c.x, c.goal.z - c.z));
+    if (!pathClear(c, { x: c.x + Math.sin(a) * ahead, z: c.z + Math.cos(a) * ahead }, others)) c.goal = null;
+  }
+  return roam(c, dt, [...blocks, ...others], c.spot ? SPOT_WALK_R : TREE_WALK_R, c.spot);
+}
+export function roam(c, dt, blocks, reach = ROAM_R, [hx, hz] = [0, 0]) {
   for (let i = 0; !c.goal && i < 12; i++) {
-    const a = Math.random() * Math.PI * 2, d = 1.5 + Math.random() * 18, to = { x: c.x + Math.sin(a) * d, z: c.z + Math.cos(a) * d };
-    if (Math.hypot(to.x, to.z) < ROAM_R && blocks.every((o) => Math.hypot(to.x - o.x, to.z - o.z) > o.r + PAD) && pathClear(c, to, blocks)) c.goal = to;
+    const a = Math.random() * Math.PI * 2, d = 1.5 + Math.random() * Math.min(18, reach * 1.2), to = { x: c.x + Math.sin(a) * d, z: c.z + Math.cos(a) * d };
+    if (Math.hypot(to.x - hx, to.z - hz) < reach && blocks.every((o) => Math.hypot(to.x - o.x, to.z - o.z) > o.r + PAD) && pathClear(c, to, blocks)) c.goal = to;
   }
   if (!c.goal) return false;
   const dx = c.goal.x - c.x, dz = c.goal.z - c.z, d = Math.hypot(dx, dz), go = Math.min(d, (1.3 + c.seed * 0.7) * dt), turn = Math.atan2(dx, dz) - c.rot;
@@ -395,7 +403,7 @@ export function createVillage({ tree: festive = false, places = [] } = {}) {
     }
     return out;
   }
-  // 신청한 고양이가 서는 트리 둘레. 첫 고양이는 들어서는 곳에서 맞고, 나머지는 둘레로 흩어져요. 새 고양이가 와도 있던 고양이 자리는 그대로예요
+  // 신청한 고양이가 처음 서는 트리 둘레. 여기서부터 걸어 다녀요. 첫 고양이는 들어서는 곳에서 맞고, 나머지는 둘레로 흩어져요. 새 고양이가 와도 있던 고양이 자리는 그대로예요
   function treeSpots(n) {
     const keep = [[-1.2, 14, 1.7], [0.7, 12.4, 1.7], [0.4, 9.6, 2.8], [-3.4, 10.2, 2.4]]; // 들어서는 곳, 친구 자리, 모모, 이정표
     for (const g of guests) if (g.spot) keep.push([g.spot[0], g.spot[1], 2.8]);
@@ -428,8 +436,8 @@ export function createVillage({ tree: festive = false, places = [] } = {}) {
     const spots = walks ? [...roamSpots(plain), ...treeSpots(guests.length)] : (gathered ? hillSpots : plazaSpots)(plain + guests.length);
     const far = (p) => Math.hypot(p.x, 14 - p.z); // 들어서는 곳까지
     if (guests.length && !gathered && !walks) spots.sort((a, b) => far(b) - far(a)); // 이름표 단 고양이는 들어서는 곳 가까이에서 맞아 줘요
-    guests.forEach((g, i) => { const p = spots[plain + i]; Object.assign(g, { y: 0 }, p, !gathered && !walks && { rot: Math.atan2(-p.x, 14 - p.z) }, walks && g.spot && { x: g.spot[0], z: g.spot[1], rot: g.spot[2] }, g.at); }); // spot: 광장에서 정해 둔 자리, at: 언제나 서는 자리
-    blocks = [...obstacles, ...quiet, { x: HILL.x, z: HILL.z, r: 9 }, ...guests.map((g) => ({ x: g.x, z: g.z, r: 0.6 }))];
+    guests.forEach((g, i) => { const p = spots[plain + i], on = walks && g.walks && { x: g.x, z: g.z, rot: g.rot }; Object.assign(g, { y: 0 }, p, !gathered && !walks && { rot: Math.atan2(-p.x, 14 - p.z) }, walks && g.spot && { x: g.spot[0], z: g.spot[1], rot: g.spot[2] }, on, g.at, { walks: walks && !g.at, goal: null, r: 0.6 }); }); // spot: 처음 서고 그 근처에서 걷는 자리, on: 걷던 자리, at: 언제나 서는 자리
+    blocks = [...obstacles, ...quiet, { x: HILL.x, z: HILL.z, r: 9 }];
     cats = spots.slice(0, plain).map((p, i) => ({ ...p, coat: COAT_IDS[(i * 3 + Math.floor(rand(i) * 2)) % COAT_IDS.length], from: houses[i % houses.length].door, arrive: cats[i]?.arrive ?? -99, seed: rand(i + 50), ...(walks && { walks, ...(cats[i]?.walks && { x: cats[i].x, z: cats[i].z, rot: cats[i].rot }) }) })); // 걷던 주민은 걷던 자리에서 이어 가요
     for (const id of COAT_IDS) {
       const list = cats.filter((c) => c.coat === id);
@@ -544,6 +552,7 @@ export function createVillage({ tree: festive = false, places = [] } = {}) {
     momoEars.forEach((e, i) => { const s = i ? 1 : -1; e.rotation.z = s * (-0.34 + ears * 0.26); e.scale.set(1, 1 + ears * 0.28, 1); });
     momoChair.visible = carry;
     const dt = Math.min(0.1, Math.max(0, t - before)); before = t; // 움직임 줄이기를 켠 기기는 t가 늘 0이라 가만히 서 있어요
+    const company = guests.filter((g) => !g.taken), walkBlocks = [...blocks, ...company]; // 이름표 단 고양이도 걸어서 자리가 계속 바뀌어요
     for (const id of COAT_IDS) {
       const mesh = residents[id]; if (!mesh) continue;
       mesh.userData.list.forEach((c, i) => {
@@ -553,7 +562,7 @@ export function createVillage({ tree: festive = false, places = [] } = {}) {
           const f = Math.max(0, k); x = c.from.x + (c.x - c.from.x) * f; z = c.from.z + (c.z - c.from.z) * f;
           rot = Math.atan2(c.x - c.from.x, c.z - c.from.z); moving = f > 0;
         } else if (c.walks) {
-          moving = dt > 0 && roam(c, dt, blocks); ({ x, z, rot } = c);
+          moving = dt > 0 && roam(c, dt, walkBlocks); ({ x, z, rot } = c);
         } else if (!gathered && c.seed < 0.35) { // 몇 마리는 제자리 근처를 맴돌아요
           const w = t * 0.7 + c.seed * 40; x += Math.sin(w) * 0.4; z += Math.cos(w) * 0.4; rot = w + Math.PI / 2; moving = true;
         } else if (!gathered) rot += Math.sin(t * 0.6 + c.seed * 30) * 0.35;
@@ -563,8 +572,9 @@ export function createVillage({ tree: festive = false, places = [] } = {}) {
       });
       mesh.instanceMatrix.needsUpdate = true;
     }
-    for (const g of guests) if (!g.taken) {
-      catMatrix(g.mesh.matrix, g.x, g.z, g.rot + (gathered ? 0 : Math.sin(t * 0.6 + g.seed * 30) * 0.35), t, g.seed * 6, false, g.y); g.now = { x: g.x, z: g.z };
+    for (const g of company) {
+      const moving = g.walks && dt > 0 && strollByTree(g, dt, blocks, company);
+      catMatrix(g.mesh.matrix, g.x, g.z, g.rot + (gathered || g.walks ? 0 : Math.sin(t * 0.6 + g.seed * 30) * 0.35), t, g.seed * 6, moving, g.y); g.now = { x: g.x, z: g.z };
     }
     const a = snowGeo.attributes.position;
     for (let i = 0; i < SNOW; i++) {
