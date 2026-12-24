@@ -47,6 +47,7 @@ export const part = (geo, color, pos, rot = [0, 0, 0], scale = [1, 1, 1]) =>
   paint(geo, color).applyMatrix4(new THREE.Matrix4().compose(
     new THREE.Vector3(...pos), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(...scale)));
 
+const FACE_SPOTS = [[0.42, 0.24, 0.86, 0.4], [0.62, 0.7, 0.35, 0.45], [0.3, 0.66, 0.68, 0.22], [-0.38, 0.72, 0.58, 0.21], [-0.55, 0.62, 0.56, 0.15], [-0.66, -0.28, 0.7, 0.17], [-0.52, -0.4, 0.75, 0.12]]; // 얼굴에서의 방향과 크기
 // 발이 y=0, 앞이 +z, 키 약 1.9
 export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true, tail = fur }) {
   const ball = (r, s = 20) => new THREE.SphereGeometry(r, s, Math.round(s * 0.7));
@@ -61,13 +62,18 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
   for (const s of [-1, 1]) p.push(
     part(ball(0.13, 12), fur, [s * 0.38, 0.62, 0.2]),
     part(ball(0.16, 12), fur, [s * 0.19, 0.12, 0.14], [0, 0, 0], [1, 0.75, 1.25]),
-    part(new THREE.CapsuleGeometry(0.042, 0.075, 4, 8), ink, [s * 0.21, 1.25, 0.548], [-0.05, s * 0.35, 0], [1, 1, 0.6]),
+    part(new THREE.CapsuleGeometry(0.042, 0.075, 4, 8), kind === "face" && s > 0 ? 0xf4efe8 : ink, [s * 0.21, 1.25, 0.548], [-0.05, s * 0.35, 0], [1, 1, 0.6]),
   );
   const stripe = (x, len, w) => part(new THREE.TorusGeometry(0.575, w, 6, 12, len), mark, [x, 1.2, 0.02], [0, -Math.PI / 2, 0.75], [1, 0.97, 1]);
   if (kind === "stripe") p.push(part(new THREE.TorusGeometry(0.545, 0.07, 8, 18, 1.15), mark, [0, 1.2, 0.02], [0, -Math.PI / 2, 0.6], [1, 0.97, 1]));
   if (kind === "tabby") p.push(stripe(0, 1.1, 0.035), stripe(-0.16, 1.0, 0.03), stripe(0.16, 1.0, 0.03));
   if (kind === "star") p.push(part(new THREE.OctahedronGeometry(0.1), mark, [0, 1.52, 0.44], [-0.6, 0, 0], [1, 1.3, 0.5]));
-  if (kind === "patch" || kind === "face") p.push(part(new THREE.SphereGeometry(0.607, 18, 12, 1.7, 1.25, 0.2, 1.15), mark, [0, 1.2, 0.02], [0, 0, 0], [1.06, 0.93, 0.93])); // 머리 한쪽 얼룩
+  if (kind === "face") for (const [x, y, z, size] of FACE_SPOTS) { // 하얀 얼굴에 섞인 둥근 얼룩. 얼룩 속 눈은 밝게 그려요
+    const spot = new THREE.SphereGeometry(0.613, 24, 8, 0, Math.PI * 2, 0, size);
+    spot.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(x, y, z).normalize()));
+    p.push(part(spot, mark, [0, 1.2, 0.02], [0, 0, 0], [1.06, 0.93, 0.93]));
+  }
+  if (kind === "patch") p.push(part(new THREE.SphereGeometry(0.607, 18, 12, 1.7, 1.25, 0.2, 1.15), mark, [0, 1.2, 0.02], [0, 0, 0], [1.06, 0.93, 0.93])); // 머리 한쪽 얼룩
   if (kind === "patch") p.push( // 등과 배 옆 얼룩
     part(new THREE.SphereGeometry(0.427, 16, 10, 4.1, 1.5, 0.7, 1.1), mark, [0, 0.48, 0], [0, 0, 0], [1, 1.1, 0.9]),
     part(new THREE.SphereGeometry(0.427, 16, 10, 0.2, 0.9, 1, 0.9), mark, [0, 0.48, 0], [0, 0, 0], [1, 1.1, 0.9]));
@@ -327,7 +333,7 @@ export function createVillage({ tree: festive = false, places = [] } = {}) {
     const spots = (gathered ? hillSpots : plazaSpots)(plain + guests.length);
     const far = (p) => Math.hypot(p.x, 14 - p.z); // 들어서는 곳까지
     if (guests.length && !gathered) spots.sort((a, b) => far(b) - far(a)); // 이름표 단 고양이는 들어서는 곳 가까이에서 맞아 줘요
-    guests.forEach((g, i) => { const p = spots[plain + i]; Object.assign(g, p, !gathered && { rot: Math.atan2(-p.x, 14 - p.z) }, g.at); }); // at: 정해 둔 자리
+    guests.forEach((g, i) => { const p = spots[plain + i]; Object.assign(g, p, !gathered && { rot: Math.atan2(-p.x, 14 - p.z) }, !gathered && i === 0 && festive && { x: 1.4, z: 14.2, rot: -0.5 }, g.at); }); // 첫 고양이는 문 앞에서 맞아요. at: 정해 둔 자리
     cats = spots.slice(0, plain).map((p, i) => ({ ...p, coat: COAT_IDS[(i * 3 + Math.floor(rand(i) * 2)) % COAT_IDS.length], from: houses[i % houses.length].door, arrive: cats[i]?.arrive ?? -99, seed: rand(i + 50) }));
     for (const id of COAT_IDS) {
       const list = cats.filter((c) => c.coat === id);
