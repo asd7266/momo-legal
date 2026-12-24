@@ -59,6 +59,8 @@ const MILK_SPOTS = [[0, -0.24, 0.97, 0.27], [-0.13, -0.2, 0.97, 0.2], [0.13, -0.
 const BUZZ_SPOTS = [[0, 0.985, -0.17, 1.12]]; // 짧게 깎은 머리. 이마 위부터 뒤통수까지
 const MILK_BODY = [[0.12, -0.15, 1, 0.62], [-0.9, 0.2, -0.4, 0.5]]; // 배와 등 옆
 const CURRY_BODY = [[0.3, 0.3, -0.9, 0.75], [-0.72, -0.2, 0.68, 0.42]]; // 등과 옆구리
+const DOT_SPOTS = [[0.12, 0.86, 0.5, 0.13], [-0.5, 0.62, 0.6, 0.1], [0.78, 0.02, 0.6, 0.1], [-0.72, -0.3, 0.62, 0.12], [0.6, 0.6, -0.5, 0.15], [-0.3, 0.3, -0.9, 0.14]]; // 드문드문 하얀 점
+const DOT_BODY = [[0.35, 0.1, 0.93, 0.17], [-0.3, -0.25, 0.92, 0.14], [-0.8, 0.2, -0.5, 0.2], [0.5, 0, -0.85, 0.18]];
 export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true, tail = fur, eyes, camera, paws }) {
   const ball = (r, s = 20) => new THREE.SphereGeometry(r, s, Math.round(s * 0.7));
   const ear = (side) => (kind === "calico" ? (side < 0 ? 0xe3a167 : 0x4a4440) : kind === "curry" ? mark : kind === "persian" ? 0x6b4429 : (kind === "patch" || kind === "face") && side > 0 ? mark : fur);
@@ -87,7 +89,7 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
     for (const s of [-1, 1]) p.push(part(new THREE.ConeGeometry(0.13, 0.22, 12), 0xf27f9b, [0.3 + s * 0.12, 1.7, 0.27], [0, 0, s * Math.PI / 2 - 0.3], [1, 1, 0.5]));
     p.push(part(ball(0.065, 12), 0xe0607f, [0.3, 1.7, 0.29]));
   }
-  if (kind === "tux") { // 목부터 가슴까지 하얀 털
+  if (kind === "tux" || kind === "moon") { // 목부터 가슴까지 하얀 털
     const bib = new THREE.SphereGeometry(0.432, 24, 10, 0, Math.PI * 2, 0, 0.85).rotateX(1.3);
     p.push(part(bib, mark, [0, 0.48, 0], [0, 0, 0], [1, 1.1, 0.9]));
   }
@@ -112,7 +114,7 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
     part(new THREE.CylinderGeometry(0.095, 0.095, 0.1, 20), 0xd9dade, [0, 0.58, 0.62], [Math.PI / 2, 0, 0]), part(new THREE.CylinderGeometry(0.075, 0.075, 0.02, 20), 0x2a4a78, [0, 0.58, 0.675], [Math.PI / 2, 0, 0]),
     part(ball(0.02, 8), 0xffffff, [-0.028, 0.61, 0.685]));
   if (kind === "star") p.push(part(new THREE.OctahedronGeometry(0.1), mark, [0, 1.52, 0.44], [-0.6, 0, 0], [1, 1.3, 0.5]));
-  const spots = { face: FACE_SPOTS, malinois: MALINOIS_SPOTS, blush: BLUSH_SPOTS, curry: CURRY_SPOTS, milk: MILK_SPOTS, buzz: BUZZ_SPOTS, brow: MALINOIS_SPOTS }[kind] ?? [];
+  const spots = { face: FACE_SPOTS, malinois: MALINOIS_SPOTS, blush: BLUSH_SPOTS, curry: CURRY_SPOTS, milk: MILK_SPOTS, buzz: BUZZ_SPOTS, brow: MALINOIS_SPOTS, dots: DOT_SPOTS }[kind] ?? [];
   const cap = (r, [x, y, z, size], pos, scale, color = mark) => {
     const spot = new THREE.SphereGeometry(r, 24, 8, 0, Math.PI * 2, 0, size);
     spot.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(x, y, z).normalize()));
@@ -139,6 +141,16 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
     for (const s of [-1, 1]) for (const [x, y, r] of [[0.53, 1.06, 0.16], [0.44, 0.9, 0.15]]) p.push(part(ball(r, 16), fur, [s * x, y, 0.12]));
     for (const [x, y, z, r] of [[-0.2, 0.7, 0.26, 0.15], [0.2, 0.7, 0.26, 0.15], [-0.09, 0.62, 0.32, 0.15], [0.09, 0.62, 0.32, 0.15], [0, 0.52, 0.31, 0.13]]) p.push(part(ball(r, 16), mark, [x, y, z], [0, 0, 0], [1, 1, 0.75]));
     p.push(part(ball(0.17, 14), 0x6b4429, [0.2, 0.72, -0.66], [-0.7, 0, -0.35], [1, 1.7, 1]));
+  }
+  if (kind === "dots") for (const s of DOT_BODY) cap(0.428, s, [0, 0.48, 0], [1, 1.1, 0.9]);
+  if (kind === "belly") cap(0.43, [0, -0.05, 1, 0.72], [0, 0.48, 0], [1, 1.1, 0.9]);
+  if (kind === "moon") p.push(part(ball(0.055, 14), mark, [0, 1.175, 0.578], [0, 0, 0], [1.1, 0.9, 0.6])); // 코의 하얀 점
+  if (kind === "cave") { // 한쪽 어깨에 걸친 헐렁한 원시인 옷과 청진기. 블린은 의사예요
+    const robe = new THREE.CylinderGeometry(0.42, 0.56, 0.5, 40, 6, true), v = robe.attributes.position;
+    for (let i = 0; i < v.count; i++) { const t = 0.5 - v.getY(i) / 0.5, k = i % 41; v.setY(i, v.getY(i) + (1 - t) * v.getX(i) * 0.38 + (t > 0.99 && k % 4 === 0 ? 0.1 : 0)); } // 위는 비스듬히, 밑단은 들쭉날쭉
+    p.push(part(robe, mark, [0, 0.45, 0.01], [0, 0, 0], [1, 1, 0.95]));
+    p.push(part(new THREE.TorusGeometry(0.3, 0.025, 8, 28), 0x2f3036, [0, 0.72, 0.09], [Math.PI / 2 + 0.45, 0, 0], [1, 1.15, 1]),
+      part(new THREE.CapsuleGeometry(0.022, 0.16, 4, 8), 0x2f3036, [0, 0.5, 0.5], [-0.15, 0, 0]), part(new THREE.CylinderGeometry(0.075, 0.075, 0.035, 20), 0xd9dade, [0, 0.38, 0.535], [Math.PI / 2 - 0.1, 0, 0]));
   }
   if (kind === "tie") { // 목의 넥타이 모양 하얀 털
     const flat = (pts) => new THREE.ExtrudeGeometry(new THREE.Shape(pts.map((v) => new THREE.Vector2(...v))), { depth: 0.05, bevelEnabled: false });
