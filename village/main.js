@@ -6,7 +6,7 @@ import { createCozy, PLACES } from "./cozy.js";
 import { readGuests } from "./guests.js";
 import { createMyCat, fromHash, myHash } from "./mycat.js";
 import { clockText, gatherAt, nextSky, sunAt } from "./clock.js";
-import { addWish, CAT_WISHES, isMine, loadWishes, MAX_BODY, removeWish, reportWish } from "./wishes.js";
+import { addWish, CAT_WISHES, countVisit, isMine, loadWishes, MAX_BODY, removeWish, reportWish } from "./wishes.js";
 
 const $ = (id) => document.getElementById(id);
 const local = ["localhost", "127.0.0.1"].includes(location.hostname);
@@ -387,6 +387,7 @@ function frame(ms) {
   requestAnimationFrame(frame);
 }
 
+if (!film) countVisit();
 await loadCount();
 await loadGuests();
 if (!film) await refresh();

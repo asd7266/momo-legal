@@ -51,3 +51,11 @@ export async function removeWish(id) {
   const { [id]: _, ...rest } = keys(); write("wishKeys", rest);
 }
 export const reportWish = async (id) => { if (!local) await call("POST", "/report", { id }); };
+
+// 방문 수 세기: 이 브라우저에서 하루 한 번. 주소에 ?nocount를 붙여 한 번 열면 그 브라우저는 계속 안 세요
+export async function countVisit() {
+  const day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), last = read("visitDay", "");
+  if (new URLSearchParams(location.search).has("nocount")) return write("visitDay", "never");
+  if (local || last === "never" || last === day) return;
+  try { await call("POST", "/visit"); write("visitDay", day); } catch (e) { console.error("방문 수를 못 셌어요", e); }
+}
