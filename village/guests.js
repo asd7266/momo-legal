@@ -1,6 +1,6 @@
-// 댓글로 초대한 고양이 목록(guests.json)을 읽어요. 잘못 적은 고양이는 빼고 이유를 알려요
+// 댓글로 신청한 고양이 목록(guests.json)을 읽어요. 잘못 적은 고양이는 빼고 이유를 알려요
 export const MAX_GUESTS = 30;
-export const PATTERNS = { "없음": undefined, "줄무늬": "tabby", "삼색": "calico", "얼룩": "patch", "이마 줄": "stripe", "별": "star" };
+export const PATTERNS = { "없음": undefined, "줄무늬": "tabby", "삼색": "calico", "얼룩": "patch", "이마 줄": "stripe", "별": "star", "얼굴 얼룩": "face" };
 const HEX = /^#[0-9a-f]{6}$/i;
 const num = (hex) => parseInt(hex.slice(1), 16);
 const bright = (hex) => { const n = num(hex); return (n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11; };
@@ -11,6 +11,7 @@ function problem(g) {
   if (!HEX.test(g.fur)) return 'fur는 "#ffffff"처럼 적어요';
   if (g.tail !== undefined && !HEX.test(g.tail)) return 'tail은 "#222222"처럼 적어요';
   if (g.pattern !== undefined && !Object.hasOwn(PATTERNS, g.pattern)) return `pattern은 ${Object.keys(PATTERNS).join(", ")} 중 하나예요`;
+  if (g.resident !== undefined && typeof g.resident !== "boolean") return "resident는 true나 false예요";
   if (PATTERNS[g.pattern] && g.pattern !== "삼색" && !HEX.test(g.patternColor)) return 'patternColor를 "#d9803f"처럼 적어요';
   return null;
 }
@@ -22,10 +23,11 @@ export function readGuests(raw) {
     const p = problem(g) ?? (guests.length >= MAX_GUESTS ? `${MAX_GUESTS}마리까지예요` : null);
     if (p) { errors.push(`${i + 1}번째 고양이(${g?.name ?? "이름 없음"}): ${p}`); return; }
     const kind = PATTERNS[g.pattern];
-    guests.push({ name: g.name.trim(), css: g.fur, look: {
+    guests.push({ name: g.name.trim(), resident: g.resident === true, css: g.fur, look: {
       fur: num(g.fur), kind, tail: num(g.tail ?? g.fur), mark: kind && g.patternColor ? num(g.patternColor) : undefined,
       ink: bright(g.fur) < 90 ? 0xf4efe8 : undefined, // 어두운 고양이는 눈이 밝아야 보여요
     } });
   });
+  guests.sort((a, b) => b.resident - a.resident); // 해돋이 때 주민이 의자에 먼저 앉아요
   return { guests, errors };
 }

@@ -1,1 +1,3 @@
-[]
+[
+  { "name": "진도리", "fur": "#ffffff", "pattern": "얼굴 얼룩", "patternColor": "#2b2a2c", "resident": true }
+]

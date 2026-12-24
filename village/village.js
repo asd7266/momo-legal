@@ -50,7 +50,7 @@ export const part = (geo, color, pos, rot = [0, 0, 0], scale = [1, 1, 1]) =>
 // 발이 y=0, 앞이 +z, 키 약 1.9
 export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true, tail = fur }) {
   const ball = (r, s = 20) => new THREE.SphereGeometry(r, s, Math.round(s * 0.7));
-  const ear = (side) => (kind === "calico" ? (side < 0 ? 0xe3a167 : 0x4a4440) : kind === "patch" && side > 0 ? mark : fur);
+  const ear = (side) => (kind === "calico" ? (side < 0 ? 0xe3a167 : 0x4a4440) : (kind === "patch" || kind === "face") && side > 0 ? mark : fur);
   const p = [
     part(ball(0.42), fur, [0, 0.48, 0], [0, 0, 0], [1, 1.1, 0.9]),
     part(ball(0.6, 26), fur, [0, 1.2, 0.02], [0, 0, 0], [1.06, 0.93, 0.93]),
@@ -67,8 +67,8 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
   if (kind === "stripe") p.push(part(new THREE.TorusGeometry(0.545, 0.07, 8, 18, 1.15), mark, [0, 1.2, 0.02], [0, -Math.PI / 2, 0.6], [1, 0.97, 1]));
   if (kind === "tabby") p.push(stripe(0, 1.1, 0.035), stripe(-0.16, 1.0, 0.03), stripe(0.16, 1.0, 0.03));
   if (kind === "star") p.push(part(new THREE.OctahedronGeometry(0.1), mark, [0, 1.52, 0.44], [-0.6, 0, 0], [1, 1.3, 0.5]));
-  if (kind === "patch") p.push( // 머리 한쪽과 등, 배 옆에 얼룩
-    part(new THREE.SphereGeometry(0.607, 18, 12, 1.7, 1.25, 0.2, 1.15), mark, [0, 1.2, 0.02], [0, 0, 0], [1.06, 0.93, 0.93]),
+  if (kind === "patch" || kind === "face") p.push(part(new THREE.SphereGeometry(0.607, 18, 12, 1.7, 1.25, 0.2, 1.15), mark, [0, 1.2, 0.02], [0, 0, 0], [1.06, 0.93, 0.93])); // 머리 한쪽 얼룩
+  if (kind === "patch") p.push( // 등과 배 옆 얼룩
     part(new THREE.SphereGeometry(0.427, 16, 10, 4.1, 1.5, 0.7, 1.1), mark, [0, 0.48, 0], [0, 0, 0], [1, 1.1, 0.9]),
     part(new THREE.SphereGeometry(0.427, 16, 10, 0.2, 0.9, 1, 0.9), mark, [0, 0.48, 0], [0, 0, 0], [1, 1.1, 0.9]));
   if (sash) p.push(part(new THREE.TorusGeometry(0.44, 0.055, 6, 26), 0xf4ead8, [0, 0.52, 0], [Math.PI / 2, 0.75, 0], [1, 0.92, 1.6]));
@@ -284,7 +284,7 @@ export function createVillage({ tree: festive = false, places = [] } = {}) {
   let momoPose = null; // 릴스에서만 정해요. null이면 스스로 서 있어요
   const residents = Object.fromEntries(COAT_IDS.map((id) => [id, null]));
   const coatGeo = Object.fromEntries(COAT_IDS.map((id, i) => [id, !festive ? catGeometry(COATS[id]) : THREE.mergeGeometries([catGeometry(COATS[id]), ...(i % 2 ? HAT() : SCARF(SCARVES[i / 2]))])]));
-  let guests = []; // 초대 고양이. 주민 수에는 세지 않아요
+  let guests = []; // 이름표 단 고양이. resident면 주민 한 마리를 대신하고, 아니면 주민 수에 세지 않아요
   let cats = [], count = 0, sunrise = 0, gathered = false;
 
   const obstacles = [...houses.map((h) => ({ x: h.x, z: h.z, r: 2.75 * h.s })), ...trees.map((t) => ({ x: t.x, z: t.z, r: 0.6 * t.s })), { x: sign.x, z: sign.z, r: 1.5 }];
@@ -323,9 +323,12 @@ export function createVillage({ tree: festive = false, places = [] } = {}) {
   }
 
   function layout() {
-    const spots = (gathered ? hillSpots : plazaSpots)(count + guests.length);
-    guests.forEach((g, i) => Object.assign(g, spots[count + i], g.at)); // at: 정해 둔 자리
-    cats = spots.slice(0, count).map((p, i) => ({ ...p, coat: COAT_IDS[(i * 3 + Math.floor(rand(i) * 2)) % COAT_IDS.length], from: houses[i % houses.length].door, arrive: cats[i]?.arrive ?? -99, seed: rand(i + 50) }));
+    const plain = Math.max(0, count - guests.filter((g) => g.resident).length); // 이름표 없는 주민
+    const spots = (gathered ? hillSpots : plazaSpots)(plain + guests.length);
+    const far = (p) => Math.hypot(p.x, 14 - p.z); // 들어서는 곳까지
+    if (guests.length && !gathered) spots.sort((a, b) => far(b) - far(a)); // 이름표 단 고양이는 들어서는 곳 가까이에서 맞아 줘요
+    guests.forEach((g, i) => { const p = spots[plain + i]; Object.assign(g, p, !gathered && { rot: Math.atan2(-p.x, 14 - p.z) }, g.at); }); // at: 정해 둔 자리
+    cats = spots.slice(0, plain).map((p, i) => ({ ...p, coat: COAT_IDS[(i * 3 + Math.floor(rand(i) * 2)) % COAT_IDS.length], from: houses[i % houses.length].door, arrive: cats[i]?.arrive ?? -99, seed: rand(i + 50) }));
     for (const id of COAT_IDS) {
       const list = cats.filter((c) => c.coat === id);
       if (residents[id]) { scene.remove(residents[id]); residents[id].dispose(); residents[id] = null; }
@@ -349,9 +352,9 @@ export function createVillage({ tree: festive = false, places = [] } = {}) {
   }
   function setGuests(list) {
     for (const g of guests) { scene.remove(g.mesh); g.mesh.geometry.dispose(); g.tag.material.map.dispose(); g.tag.material.dispose(); }
-    guests = list.map(({ name, look, at, line }, i) => {
+    guests = list.map(({ name, look, at, line, resident }, i) => {
       const cat = catGeometry(look), mesh = add(festive ? THREE.mergeGeometries([cat, ...SCARF(SCARVES[i % 4])]) : cat), tag = nameTag(name);
-      mesh.matrixAutoUpdate = false; mesh.add(tag); return { name, at, line, mesh, tag, seed: rand(i + 700), taken: false };
+      mesh.matrixAutoUpdate = false; mesh.add(tag); return { name, at, line, resident, mesh, tag, seed: rand(i + 700), taken: false };
     });
     layout();
   }
@@ -377,7 +380,7 @@ export function createVillage({ tree: festive = false, places = [] } = {}) {
   function setCount(n, t = null) {
     if (!Number.isInteger(n) || n < 0) throw new Error(`주민 수가 이상해요: ${n}`);
     const old = count; count = n; layout();
-    if (t !== null) for (let i = old; i < n; i++) cats[i].arrive = t + Math.min(6, (i - old) * 0.35);
+    if (t !== null) for (let i = old; i < cats.length; i++) cats[i].arrive = t + Math.min(6, (i - old) * 0.35);
     drawBoard(); lightWindows();
   }
 

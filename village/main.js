@@ -76,7 +76,8 @@ async function loadGuests() {
   if (film) return;
   if (friend) { village.setGuests(company()); portrait(village.guests.at(-1).mesh.geometry, $("friendFace")); $("friendName").textContent = friend.name; $("friend").hidden = false; }
   if (!guests.length) return;
-  village.setGuests(company()); $("who").textContent = [$("who").textContent, `초대 고양이 ${guests.length}마리`].filter(Boolean).join(", ");
+  const invited = guests.filter((g) => !g.resident).length;
+  village.setGuests(company()); $("who").textContent = [$("who").textContent, invited && `초대 고양이 ${invited}마리`].filter(Boolean).join(", ");
   guests.forEach((g, i) => coatChoice("guests", `guest:${i}`, g.name, village.guests[i].mesh.geometry)); $("guests").hidden = false;
 }
 

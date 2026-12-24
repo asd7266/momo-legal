@@ -42,7 +42,7 @@ function choices(box, key, names, swatch) {
 export function createMyCat(portrait, enter) {
   const form = $("make").querySelector("form"), pick = () => Object.fromEntries(new FormData(form));
   choices("furs", "fur", Object.keys(COLORS), true);
-  choices("patterns", "pattern", Object.keys(PATTERNS), false);
+  choices("patterns", "pattern", Object.keys(PATTERNS).filter((n) => n !== "얼굴 얼룩"), false); // 얼굴 얼룩은 댓글로 신청한 고양이만 써요
   choices("marks", "patternColor", Object.keys(COLORS), true);
   choices("tails", "tail", Object.keys(COLORS), true);
   const shoot = (c, cv, view) => { const g = catGeometry(toCat({ ...c, name: "고양이" }).look); portrait(g, cv, view); g.dispose(); };
