@@ -49,6 +49,7 @@ export const part = (geo, color, pos, rot = [0, 0, 0], scale = [1, 1, 1]) =>
 
 const FACE_SPOTS = [[0.42, 0.24, 0.86, 0.4], [0.62, 0.7, 0.35, 0.45], [0.3, 0.66, 0.68, 0.22], [-0.38, 0.72, 0.58, 0.21], [-0.55, 0.62, 0.56, 0.15], [-0.66, -0.28, 0.7, 0.17], [-0.52, -0.4, 0.75, 0.12]]; // 얼굴에서의 방향과 크기
 // 발이 y=0, 앞이 +z, 키 약 1.9
+const GREET = [{ x: 1.4, z: 14.2, rot: -0.5 }, { x: -2.7, z: 12.6, rot: 0.5 }];
 export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true, tail = fur }) {
   const ball = (r, s = 20) => new THREE.SphereGeometry(r, s, Math.round(s * 0.7));
   const ear = (side) => (kind === "calico" ? (side < 0 ? 0xe3a167 : 0x4a4440) : (kind === "patch" || kind === "face") && side > 0 ? mark : fur);
@@ -333,7 +334,7 @@ export function createVillage({ tree: festive = false, places = [] } = {}) {
     const spots = (gathered ? hillSpots : plazaSpots)(plain + guests.length);
     const far = (p) => Math.hypot(p.x, 14 - p.z); // 들어서는 곳까지
     if (guests.length && !gathered) spots.sort((a, b) => far(b) - far(a)); // 이름표 단 고양이는 들어서는 곳 가까이에서 맞아 줘요
-    guests.forEach((g, i) => { const p = spots[plain + i]; Object.assign(g, p, !gathered && { rot: Math.atan2(-p.x, 14 - p.z) }, !gathered && i === 0 && festive && { x: 1.4, z: 14.2, rot: -0.5 }, g.at); }); // 첫 고양이는 문 앞에서 맞아요. at: 정해 둔 자리
+    guests.forEach((g, i) => { const p = spots[plain + i]; Object.assign(g, p, !gathered && { rot: Math.atan2(-p.x, 14 - p.z) }, !gathered && festive && GREET[i], g.at); }); // 처음 두 마리는 트리 앞에서 맞아요. at: 정해 둔 자리
     cats = spots.slice(0, plain).map((p, i) => ({ ...p, coat: COAT_IDS[(i * 3 + Math.floor(rand(i) * 2)) % COAT_IDS.length], from: houses[i % houses.length].door, arrive: cats[i]?.arrive ?? -99, seed: rand(i + 50) }));
     for (const id of COAT_IDS) {
       const list = cats.filter((c) => c.coat === id);
