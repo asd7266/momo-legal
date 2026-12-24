@@ -324,7 +324,7 @@ export function createVillage({ tree: festive = false, places = [] } = {}) {
 
   function layout() {
     const spots = (gathered ? hillSpots : plazaSpots)(count + guests.length);
-    guests.forEach((g, i) => Object.assign(g, spots[count + i]));
+    guests.forEach((g, i) => Object.assign(g, spots[count + i], g.at)); // at: 정해 둔 자리
     cats = spots.slice(0, count).map((p, i) => ({ ...p, coat: COAT_IDS[(i * 3 + Math.floor(rand(i) * 2)) % COAT_IDS.length], from: houses[i % houses.length].door, arrive: cats[i]?.arrive ?? -99, seed: rand(i + 50) }));
     for (const id of COAT_IDS) {
       const list = cats.filter((c) => c.coat === id);
@@ -349,9 +349,9 @@ export function createVillage({ tree: festive = false, places = [] } = {}) {
   }
   function setGuests(list) {
     for (const g of guests) { scene.remove(g.mesh); g.mesh.geometry.dispose(); g.tag.material.map.dispose(); g.tag.material.dispose(); }
-    guests = list.map(({ name, look }, i) => {
+    guests = list.map(({ name, look, at, line }, i) => {
       const cat = catGeometry(look), mesh = add(festive ? THREE.mergeGeometries([cat, ...SCARF(SCARVES[i % 4])]) : cat), tag = nameTag(name);
-      mesh.matrixAutoUpdate = false; mesh.add(tag); return { name, mesh, tag, seed: rand(i + 700), taken: false };
+      mesh.matrixAutoUpdate = false; mesh.add(tag); return { name, at, line, mesh, tag, seed: rand(i + 700), taken: false };
     });
     layout();
   }

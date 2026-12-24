@@ -1,4 +1,4 @@
-// 내 고양이 만들기. 만든 고양이는 이 브라우저에만 저장하고, 내 화면에서만 걸어요
+// 내 고양이 만들기. 만든 고양이는 이 브라우저에만 저장하고, 내 화면과 내 링크를 연 친구 화면에만 보여요
 import { PATTERNS, readGuests } from "./guests.js";
 import { catGeometry } from "./village.js";
 
@@ -10,6 +10,18 @@ const $ = (id) => document.getElementById(id);
 export function toCat({ name, fur, pattern, patternColor, tail }) {
   return readGuests([{ name, fur: COLORS[fur], pattern, patternColor: COLORS[patternColor], tail: COLORS[tail] }]).guests[0] ?? null;
 }
+// 친구에게 보내는 링크의 # 뒤. 서버로는 가지 않아요. 보낸 링크가 살아 있게 COLORS와 PATTERNS는 순서를 바꾸지 말고 뒤에만 더해요
+const LOOK = [["fur", COLORS], ["pattern", PATTERNS], ["patternColor", COLORS], ["tail", COLORS]];
+export const toHash = (c) => `#cat=${LOOK.map(([k, list]) => Object.keys(list).indexOf(c[k])).join("")}-${encodeURIComponent(c.name.trim())}`;
+export function fromHash(hash) {
+  const m = /^#cat=(\d{4})-(.+)$/.exec(hash); if (!m) return null;
+  try {
+    const c = Object.fromEntries(LOOK.map(([k, list], i) => [k, Object.keys(list)[m[1][i]]])); c.name = decodeURIComponent(m[2]);
+    return Object.values(c).includes(undefined) ? null : toCat(c);
+  } catch { return null; } // 잘린 링크
+}
+export const myHash = () => { const c = load(); return c ? toHash(c) : ""; };
+
 function load() {
   try { const c = JSON.parse(localStorage.getItem("myCat")); return c && toCat(c) ? c : null; } catch { return null; }
 }

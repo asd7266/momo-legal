@@ -4,7 +4,7 @@ import { createTree, TREE_H } from "./tree.js";
 import { createXmas } from "./xmas.js";
 import { createCozy, PLACES } from "./cozy.js";
 import { readGuests } from "./guests.js";
-import { createMyCat } from "./mycat.js";
+import { createMyCat, fromHash, myHash } from "./mycat.js";
 import { clockText, gatherAt, nextSky, sunAt } from "./clock.js";
 import { addWish, CAT_WISHES, isMine, loadWishes, MAX_BODY, removeWish, reportWish } from "./wishes.js";
 
@@ -62,14 +62,21 @@ async function loadCount() {
 
 // 댓글로 초대한 고양이. 주민 수(팔로워 수)와 따로 세요
 let guests = [];
+// 링크로 부른 친구의 고양이. 들어서는 곳 바로 앞에서 기다려요
+const called = film || location.hash === myHash() ? null : fromHash(location.hash);
+const friend = called && { ...called, at: { x: 0.7, z: 12.4, rot: -0.85, y: 0 }, line: "왔어? 기다리고 있었어." };
+const company = () => friend ? [...guests, friend] : guests;
+addEventListener("hashchange", () => location.reload());
 async function loadGuests() {
   try {
     const r = await fetch("./guests.json", { cache: "no-store" });
     if (!r.ok) throw new Error(r.status);
     const d = readGuests(await r.json()); guests = d.guests; for (const e of d.errors) console.error("초대 고양이 목록", e);
   } catch (e) { console.error("초대 고양이를 못 읽었어요", e); }
-  if (film || !guests.length) return;
-  village.setGuests(guests); $("who").textContent = [$("who").textContent, `초대 고양이 ${guests.length}마리`].filter(Boolean).join(", ");
+  if (film) return;
+  if (friend) { village.setGuests(company()); portrait(village.guests.at(-1).mesh.geometry, $("friendFace")); $("friendName").textContent = friend.name; $("friend").hidden = false; }
+  if (!guests.length) return;
+  village.setGuests(company()); $("who").textContent = [$("who").textContent, `초대 고양이 ${guests.length}마리`].filter(Boolean).join(", ");
   guests.forEach((g, i) => coatChoice("guests", `guest:${i}`, g.name, village.guests[i].mesh.geometry)); $("guests").hidden = false;
 }
 
@@ -106,11 +113,21 @@ $("intro").addEventListener("submit", (e) => {
   const coat = new FormData(e.target).get("coat");
   walkAs(coat.startsWith("guest:") ? village.takeGuest(Number(coat.slice(6))) : village.catMesh(coat));
 });
+let asMine = false;
 function walkAs(mesh) {
   me.mesh = mesh;
   $("intro").hidden = true; $("bottom").hidden = $("sky").hidden = false; say("바닥을 누르면 걸어가요. 밀면 둘러봐요.");
 }
-if (!film) createMyCat(portrait, (cat) => { village.setGuests([...guests, cat]); walkAs(village.takeGuest(guests.length)); });
+if (!film) createMyCat(portrait, (cat) => { village.setGuests([...company(), cat]); walkAs(village.takeGuest(company().length)); asMine = true; });
+
+// 친구 부르기: 내가 만든 고양이로 걷고 있으면 링크에 담아 보내요
+$("invite").addEventListener("click", async () => {
+  const url = location.origin + location.pathname + (asMine ? myHash() : "");
+  if (navigator.share) {
+    try { await navigator.share({ title: "고양이 마을", url }); return; } catch (e) { if (e.name === "AbortError") return; } // 닫은 것은 그대로 두고, 못 보내면 복사해요
+  }
+  try { await navigator.clipboard.writeText(url); say("링크를 복사했어요. 친구에게 보내 주세요."); } catch { prompt("이 링크를 복사해서 보내 주세요", url); }
+});
 
 const ray = new THREE.Raycaster(), pt = new THREE.Vector2(), fingers = new Map();
 let moved = 0, pinch = 0;
@@ -226,7 +243,7 @@ function talk() {
   let best = { d: 2.8, text: "", x: 0, z: 0 };
   const dm = Math.hypot(m.x - me.x, m.z - me.z);
   if (dm < 3.4) best = { d: 0, text: momoLine(), x: m.x, z: m.z };
-  [...village.cats, ...village.guests].forEach((c, i) => { if (!c.now) return; const d = Math.hypot(c.now.x - me.x, c.now.z - me.z); if (d < best.d) best = { d, text: LINES[i % LINES.length], ...c.now }; });
+  [...village.cats, ...village.guests].forEach((c, i) => { if (!c.now) return; const d = Math.hypot(c.now.x - me.x, c.now.z - me.z); if (d < best.d) best = { d, text: c.line ?? LINES[i % LINES.length], ...c.now }; });
   const el = $("say"); if (el.hidden === !!best.text) el.hidden = !best.text;
   if (!best.text) return;
   if (el.textContent !== best.text) el.textContent = best.text;
