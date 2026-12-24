@@ -8,5 +8,6 @@
   { "name": "후냐", "fur": "#2b2a2c", "eyes": ["#9fd8ff", "#9fd8ff"], "hat": true, "resident": true },
   { "name": "아킬이", "fur": "#2b2a2c", "pattern": "말리노이즈", "patternColor": "#b5733c", "scarf": "#2f8a5a", "spot": [-2.7, 12.6, 0.5], "resident": true },
   { "name": "호떡", "fur": "#fffaf0", "tail": "#f0ac2e", "pattern": "카레 콧등", "patternColor": "#f0ac2e", "eyes": ["#f4c22b", "#f4c22b"], "resident": true },
-  { "name": "쭈니", "fur": "#2b2a2c", "eyes": ["#f7cf3a", "#f7cf3a"], "resident": true }
+  { "name": "쭈니", "fur": "#2b2a2c", "eyes": ["#f7cf3a", "#f7cf3a"], "resident": true },
+  { "name": "똥이", "fur": "#f6b0bd", "pattern": "빡빡머리", "patternColor": "#6b452e", "scarf": "#3c6fc4", "resident": true }
 ]

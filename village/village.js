@@ -53,6 +53,7 @@ const MALINOIS_SPOTS = [[-0.36, 0.5, 0.8, 0.12], [0.36, 0.5, 0.8, 0.12]]; // 눈
 const BLUSH_SPOTS = [[-0.68, -0.1, 0.72, 0.14], [0.68, -0.1, 0.72, 0.14]]; // 볼
 const CURRY_SPOTS = [[-0.68, 0.7, 0.4, 0.56], [0.68, 0.7, 0.4, 0.58]]; // 양쪽 머리
 const MILK_SPOTS = [[0, -0.24, 0.97, 0.27], [-0.13, -0.2, 0.97, 0.2], [0.13, -0.2, 0.97, 0.2], [-0.56, 0.76, 0.42, 0.5], [0.85, -0.5, 0.25, 0.4], [0.5, 0.5, -0.8, 0.55]]; // 우유 묻은 입가, 이마 한쪽, 볼 아래, 뒤
+const BUZZ_SPOTS = [[0, 0.985, -0.17, 1.12]]; // 짧게 깎은 머리. 이마 위부터 뒤통수까지
 const MILK_BODY = [[0.12, -0.15, 1, 0.62], [-0.9, 0.2, -0.4, 0.5]]; // 배와 등 옆
 const CURRY_BODY = [[0.3, 0.3, -0.9, 0.75], [-0.72, -0.2, 0.68, 0.42]]; // 등과 옆구리
 export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true, tail = fur, eyes, camera }) {
@@ -108,7 +109,7 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
     part(new THREE.CylinderGeometry(0.095, 0.095, 0.1, 20), 0xd9dade, [0, 0.58, 0.62], [Math.PI / 2, 0, 0]), part(new THREE.CylinderGeometry(0.075, 0.075, 0.02, 20), 0x2a4a78, [0, 0.58, 0.675], [Math.PI / 2, 0, 0]),
     part(ball(0.02, 8), 0xffffff, [-0.028, 0.61, 0.685]));
   if (kind === "star") p.push(part(new THREE.OctahedronGeometry(0.1), mark, [0, 1.52, 0.44], [-0.6, 0, 0], [1, 1.3, 0.5]));
-  const spots = { face: FACE_SPOTS, malinois: MALINOIS_SPOTS, blush: BLUSH_SPOTS, curry: CURRY_SPOTS, milk: MILK_SPOTS }[kind] ?? [];
+  const spots = { face: FACE_SPOTS, malinois: MALINOIS_SPOTS, blush: BLUSH_SPOTS, curry: CURRY_SPOTS, milk: MILK_SPOTS, buzz: BUZZ_SPOTS }[kind] ?? [];
   const cap = (r, [x, y, z, size], pos, scale) => {
     const spot = new THREE.SphereGeometry(r, 24, 8, 0, Math.PI * 2, 0, size);
     spot.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(x, y, z).normalize()));
