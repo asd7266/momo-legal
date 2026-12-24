@@ -5,11 +5,11 @@ import { createXmas } from "./xmas.js";
 import { createCozy, PLACES } from "./cozy.js";
 import { readGuests } from "./guests.js";
 import { createSound } from "./sound.js";
-import { createMyCat, fromHash, myHash } from "./mycat.js";
+import { BASIC, createMyCat, fromHash, myHash } from "./mycat.js";
 import { clockText, gatherAt, nextSky, sunAt } from "./clock.js";
 import { boxOf, createPost, takeKey } from "./post.js";
 import { createPhoto } from "./photo.js";
-import { addWish, CAT_WISHES, countVisit, isMine, loadWishes, MAX_BODY, removeWish, reportWish } from "./wishes.js";
+import { addWish, CAT_WISHES, countVisit, isMine, loadWishes, MAX_BODY, read, removeWish, reportWish } from "./wishes.js";
 
 const $ = (id) => document.getElementById(id);
 const local = ["localhost", "127.0.0.1"].includes(location.hostname);
@@ -74,23 +74,25 @@ function showTown() {
 
 // 댓글로 초대한 고양이. 주민 수(팔로워 수)와 따로 세요
 let guests = [];
+try {
+  const r = await fetch("./guests.json", { cache: "no-store", signal: AbortSignal.timeout(6000) });
+  if (!r.ok) throw new Error(r.status);
+  const d = readGuests(await r.json()); guests = d.guests; for (const e of d.errors) console.error("초대 고양이 목록", e);
+} catch (e) { console.error("초대 고양이를 못 읽었어요", e); }
 // 링크로 부른 친구의 고양이. 들어서는 곳 바로 앞에서 기다려요
-const called = film || location.hash.split("&")[0] === myHash() ? null : fromHash(location.hash);
-const friend = called && { ...called, at: { x: 0.7, z: 12.4, rot: -0.85, y: 0 }, line: boxOf(location.hash) ? "왔어? 우편함에 편지 하나만 넣어 줘." : "왔어? 기다리고 있었어." };
+const boxId = boxOf(location.hash), own = boxId ? boxId === read("myBox", null)?.id : location.hash.split("&")[0] === myHash();
+const called = film || own ? null : fromHash(location.hash, guests);
+guests = guests.filter((g) => g !== called); // 이름표 단 고양이를 고른 우편함이면 그 고양이가 직접 나와서 기다려요
+const friend = called && { ...called, spot: undefined, at: { x: 0.7, z: 12.4, rot: -0.85, y: 0 }, line: boxId ? "왔어? 우편함에 편지 하나만 넣어 줘." : "왔어? 기다리고 있었어." };
 const company = () => friend ? [...guests, friend] : guests;
 addEventListener("hashchange", () => location.reload());
-async function loadGuests() {
-  try {
-    const r = await fetch("./guests.json", { cache: "no-store" });
-    if (!r.ok) throw new Error(r.status);
-    const d = readGuests(await r.json()); guests = d.guests; for (const e of d.errors) console.error("초대 고양이 목록", e);
-  } catch (e) { console.error("초대 고양이를 못 읽었어요", e); }
+function showGuests() {
   if (film) return;
   if (friend) { village.setGuests(company()); portrait(village.guests.at(-1).mesh.geometry, $("friendFace")); $("friendName").textContent = friend.name; $("friend").hidden = false; }
   if (!guests.length) return;
   const invited = guests.filter((g) => !g.resident).length;
   village.setGuests(company()); $("who").textContent = [$("who").textContent, invited && `초대 고양이 ${invited}마리`].filter(Boolean).join(", ");
-  guests.forEach((g, i) => coatChoice("guests", `guest:${i}`, g.name, village.guests[i].mesh.geometry)); $("guests").hidden = false;
+  guests.forEach((g, i) => { const face = portrait(village.guests[i].mesh.geometry); faces.push([`#cat=guest-${encodeURIComponent(g.name)}`, g.name, face]); coatChoice("guests", `guest:${i}`, g.name, face); }); $("guests").hidden = false;
 }
 
 // 고를 고양이의 얼굴 사진. 마을 화면에 한 장씩 그린 다음 바로 옮겨 담아요
@@ -107,12 +109,13 @@ function portrait(geometry, cv = document.createElement("canvas"), view = "face"
   cv.getContext("2d").drawImage(renderer.domElement, 0, 0); resize();
   return cv;
 }
-function coatChoice(box, value, name, geometry) {
+const faces = []; // 우편함에서 고를 고양이: [링크, 이름, 얼굴 사진]
+function coatChoice(box, value, name, face) {
   const l = document.createElement("label"), i = document.createElement("input"), n = document.createElement("span");
   i.type = "radio"; i.name = "coat"; i.value = value; i.checked = value === "saechim"; n.textContent = name;
-  l.append(i, portrait(geometry), n); $(box).append(l);
+  l.append(i, face, n); $(box).append(l);
 }
-if (!film) for (const [id, c] of Object.entries(COATS)) coatChoice("coats", id, c.name, catGeometry(c));
+if (!film) for (const [id, c] of Object.entries(BASIC)) { const face = portrait(catGeometry(c)); faces.push([`#cat=coat-${id}`, c.name, face]); if (COATS[id]) coatChoice("coats", id, c.name, face); } // 모모는 이장이라 걷는 고양이에는 없어요
 
 // 걷기
 const me = { mesh: null, x: -1.2, z: 14, rot: Math.PI, goal: null, sitting: null }; // sitting: 앉은 자리
@@ -132,7 +135,7 @@ function walkAs(mesh, name) {
   me.mesh = mesh; me.name = name;
   $("intro").hidden = true; $("bottom").hidden = $("sky").hidden = false; say(post.canWrite ? "빨간 우편함을 누르면 편지를 넣을 수 있어요." : "바닥을 누르면 걸어가요. 밀면 둘러봐요.");
 }
-const post = film ? null : createPost({ village, friend, share, say: (t) => say(t), now: () => Date.now() + start });
+const post = film ? null : createPost({ village, friend, faces, share, say: (t) => say(t), now: () => Date.now() + start });
 if (!film) createMyCat(portrait, (cat) => { village.setGuests([...company(), cat]); walkAs(village.takeGuest(company().length), cat.name); asMine = true; post.made(); });
 
 // 친구 부르기: 내가 만든 고양이로 걷고 있으면 링크에 담아 보내요
@@ -431,7 +434,7 @@ function frame(ms) {
 
 if (!film) countVisit();
 showTown();
-await loadGuests();
+showGuests();
 if (!film) await refresh();
 if (local) Object.assign(window, { village, xmas, cozy, go, camera, renderer, me });
 if (film) {

@@ -1,6 +1,6 @@
 // 내 고양이 만들기. 만든 고양이는 이 브라우저에만 저장하고, 내 화면과 내 링크를 연 친구 화면에만 보여요
 import { ASKED, PATTERNS, readGuests } from "./guests.js";
-import { catGeometry } from "./village.js";
+import { catGeometry, COATS } from "./village.js";
 
 const COLORS = { "하양": "#f7f4ee", "크림": "#ecd3a8", "치즈": "#eda766", "갈색": "#8f6243", "회색": "#8d9198", "까망": "#2b2a2c" };
 const FIRST = { name: "", fur: "하양", pattern: "없음", patternColor: "치즈", tail: "하양" };
@@ -13,7 +13,14 @@ export function toCat({ name, fur, pattern, patternColor, tail }) {
 // 친구에게 보내는 링크의 # 뒤. 서버로는 가지 않아요. 보낸 링크가 살아 있게 COLORS와 PATTERNS는 순서를 바꾸지 말고 뒤에만 더해요
 const LOOK = [["fur", COLORS], ["pattern", PATTERNS], ["patternColor", COLORS], ["tail", COLORS]];
 export const toHash = (c) => `#cat=${LOOK.map(([k, list]) => Object.keys(list).indexOf(c[k])).join("")}-${encodeURIComponent(c.name.trim())}`;
-export function fromHash(hash) { const c = picks(hash); return c && toCat(c); }
+// 있는 고양이를 고른 링크는 #cat=coat-아이디, #cat=guest-이름이에요. 이름표 단 고양이가 마을을 떠나도 링크는 열려요
+export const BASIC = { momo: { name: "모모", fur: 0x6b6e73, mark: 0xfbfaf8, kind: "stripe" }, ...COATS };
+export function fromHash(hash, guests = []) {
+  const m = /^#cat=(coat|guest)-([^&]+)(&|$)/.exec(hash);
+  if (!m) { const c = picks(hash); return c && toCat(c); }
+  if (m[1] === "coat") return Object.hasOwn(BASIC, m[2]) ? { name: BASIC[m[2]].name, look: BASIC[m[2]] } : null;
+  try { const name = decodeURIComponent(m[2]); return guests.find((g) => g.name === name) ?? toCat({ ...FIRST, name }); } catch { return null; } // 잘린 링크
+}
 function picks(hash) {
   const m = /^#cat=(\d{4})-([^&]+)(&|$)/.exec(hash); if (!m) return null; // & 뒤에는 우편함 번호가 올 수 있어요 (post.js)
   try {
@@ -73,7 +80,7 @@ export function createMyCat(portrait, enter) {
     e.preventDefault();
     const c = pick(), cat = toCat(c);
     if (!cat) { $("nope").hidden = false; form.elements.name.focus(); return; }
-    save(c); $("make").close(); enter(cat);
+    save(c); showMine(); $("make").close(); enter(cat);
   });
   showMine();
 }

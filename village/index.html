@@ -69,6 +69,13 @@ small a { color: inherit; }
 #letters li { border-top: 1px solid var(--line); padding: 14px 0 4px; }
 #letters p { margin: 0; font: 400 18px/1.65 var(--serif); overflow-wrap: anywhere; white-space: pre-line; -webkit-user-select: text; user-select: text; }
 #letters div { display: flex; align-items: center; } #letters span { flex: 1; font-size: 13px; color: var(--soft); } #letters button { min-height: 44px; }
+.pickTitle { margin: 0 0 6px; font-size: 13px; color: var(--soft); }
+#boxBasic { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px 4px; margin: -4px 0 10px; }
+#boxNamed { justify-content: flex-start; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -24px 2px -4px; padding: 4px; }
+#box fieldset label { min-width: 0; justify-self: center; width: 46px; } #boxNamed label { flex: none; }
+#box fieldset span { max-width: 52px; overflow: hidden; text-overflow: ellipsis; opacity: 1; }
+#box label:has(:checked) canvas { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--berry); } #box label:has(:checked) span { color: var(--berry); }
+#box label:has(:focus-visible) { outline-color: var(--berry); outline-offset: 2px; } #boxOwn { min-height: 44px; padding: 0; }
 .lead { margin: -8px 0 18px; font-size: 15px; } .second { width: 100%; min-height: 48px; margin-top: 8px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line); font-size: 15px; }
 .oops { margin: 0 0 14px; color: var(--berry); font-size: 14px; } #postLength { float: right; }
 #photo { width: min(340px, calc(100vw - 28px)); padding: 14px; } #photoImage { display: block; width: 100%; max-height: calc(100dvh - 210px); object-fit: contain; border-radius: 12px; -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; }
@@ -218,6 +225,9 @@ dialog .main:hover { background: #76192d; }
   <h2 id="boxTitle">내 우편함</h2>
   <div id="boxNew">
     <p class="lead">친구들이 넣은 편지를 1월 1일 해돋이에 한꺼번에 열어요. 링크를 받은 사람은 누구나 편지를 넣을 수 있어요.</p>
+    <fieldset id="boxBasic" aria-label="우편함을 지킬 고양이"></fieldset>
+    <div id="boxNamedPart"><p class="pickTitle">이름표 단 고양이</p><fieldset id="boxNamed" aria-label="이름표 단 고양이"></fieldset></div>
+    <button type="button" id="boxOwn" class="tiny">내 고양이 직접 만들기</button>
     <small>만 14세 이상만 만들 수 있어요. 편지는 나만 읽고, 내가 신고한 편지는 마을 운영자가 확인해요. 우편함을 만든 지 60일이 지나면 편지도 함께 지워요. 장난을 막으려고 접속 주소를 알아볼 수 없게 바꿔 하루 횟수를 세요. <a href="privacy.html" target="_blank" rel="noopener">개인정보 안내</a></small>
     <button type="button" id="boxMake" class="main">우편함 만들기</button>
   </div>
@@ -278,21 +288,21 @@ dialog .main:hover { background: #76192d; }
 <!-- 고쳐 올릴 때마다 아래 v를 모두 같은 새 숫자로 바꿔요. 안 바꾸면 다녀간 사람에게 예전 파일이 섞여 마을이 멈춰요 -->
 <script type="importmap">
 { "imports": {
-  "./clock.js": "./clock.js?v=34",
-  "./cozy.js": "./cozy.js?v=34",
-  "./guests.js": "./guests.js?v=34",
-  "./mycat.js": "./mycat.js?v=34",
-  "./photo.js": "./photo.js?v=34",
-  "./play.js": "./play.js?v=34",
-  "./post.js": "./post.js?v=34",
-  "./sound.js": "./sound.js?v=34",
-  "./three.min.js": "./three.min.js?v=34",
-  "./tree.js": "./tree.js?v=34",
-  "./village.js": "./village.js?v=34",
-  "./wishes.js": "./wishes.js?v=34",
-  "./xmas.js": "./xmas.js?v=34"
+  "./clock.js": "./clock.js?v=35",
+  "./cozy.js": "./cozy.js?v=35",
+  "./guests.js": "./guests.js?v=35",
+  "./mycat.js": "./mycat.js?v=35",
+  "./photo.js": "./photo.js?v=35",
+  "./play.js": "./play.js?v=35",
+  "./post.js": "./post.js?v=35",
+  "./sound.js": "./sound.js?v=35",
+  "./three.min.js": "./three.min.js?v=35",
+  "./tree.js": "./tree.js?v=35",
+  "./village.js": "./village.js?v=35",
+  "./wishes.js": "./wishes.js?v=35",
+  "./xmas.js": "./xmas.js?v=35"
 } }
 </script>
-<script type="module" src="./main.js?v=34"></script>
+<script type="module" src="./main.js?v=35"></script>
 </body>
 </html>

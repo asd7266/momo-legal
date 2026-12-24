@@ -4,7 +4,7 @@ import * as THREE from "./three.min.js";
 import { heightAt, part } from "./village.js";
 import { SUNRISE } from "./clock.js";
 import { call, local, read, write } from "./wishes.js";
-import { myHash, saveHash } from "./mycat.js";
+import { fromHash, myHash, saveHash } from "./mycat.js";
 
 const $ = (id) => document.getElementById(id);
 const UUID = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
@@ -38,8 +38,8 @@ function model({ x, z }) {
   m.position.set(x, heightAt(x, z), z); m.castShadow = m.receiveShadow = true; return m;
 }
 
-// friend: 링크로 부른 친구 고양이. share(제목, 글, 주소)로 보내고, now()는 마을 시각이에요
-export function createPost({ village, friend, share, say, now }) {
+// friend: 링크로 부른 친구 고양이. faces: 고를 수 있는 고양이 [링크, 이름, 얼굴 사진]. share(제목, 글, 주소)로 보내고, now()는 마을 시각이에요
+export function createPost({ village, friend, faces, share, say, now }) {
   const mine = () => read("myBox", null), to = friend && boxOf(location.hash);
   const at = { x: 2.3, z: 12.6 }; let mesh = null, wanting = false;
   function stand() {
@@ -47,7 +47,7 @@ export function createPost({ village, friend, share, say, now }) {
     mesh = model(at); village.scene.add(mesh); village.obstacles.push({ ...at, r: 0.6 });
   }
   const opened = () => now() >= SUNRISE;
-  const link = (tail) => location.origin + location.pathname + myHash() + tail;
+  const link = (tail) => location.origin + location.pathname + (read("boxCat", null) ?? myHash()) + tail; // boxCat이 없으면 전에 만든 우편함이에요
   const oops = (id, e) => { $(id).textContent = e.message; $(id).hidden = false; };
 
   // 주인 쪽
@@ -60,10 +60,20 @@ export function createPost({ village, friend, share, say, now }) {
     }
     li.append(p, foot); return li;
   }
+  function catChoice([value, name, face], i) {
+    const l = document.createElement("label"), r = document.createElement("input"), cv = document.createElement("canvas"), n = document.createElement("span");
+    r.type = "radio"; r.name = "boxCat"; r.value = value; r.checked = !i; n.textContent = name;
+    cv.width = cv.height = face.width; cv.getContext("2d").drawImage(face, 0, 0); l.append(r, cv, n); return l;
+  }
+  function pickCats() {
+    const own = myHash(), named = faces.filter(([v]) => v.startsWith("#cat=guest-"));
+    $("boxBasic").replaceChildren(...[...(own ? [[own, $("mineName").textContent, $("mineFace")]] : []), ...faces.filter((f) => !named.includes(f))].map(catChoice));
+    $("boxNamed").replaceChildren(...named.map((f) => catChoice(f, 1))); $("boxNamedPart").hidden = !named.length; $("boxOwn").hidden = !!own;
+  }
   async function show() {
-    if (!myHash()) { wanting = true; $("mine").click(); return; } // 고양이부터 만들고 이어서 열어요
     const box = mine();
     $("boxNew").hidden = !!box; $("boxMine").hidden = !box; $("boxOops").hidden = true; $("letters").replaceChildren();
+    if (!box) pickCats();
     if (!$("box").open) $("box").showModal();
     if (!box) return;
     $("boxCount").textContent = "편지를 세고 있어요";
@@ -75,17 +85,19 @@ export function createPost({ village, friend, share, say, now }) {
     } catch (e) { $("boxCount").textContent = "우편함을 못 열었어요"; oops("boxOops", e); }
   }
   $("mybox").addEventListener("click", show); $("boxStart").addEventListener("click", show);
+  $("boxOwn").addEventListener("click", () => { $("box").close(); wanting = true; $("mine").click(); }); // 고양이를 만들고 이어서 열어요
   $("make").addEventListener("close", () => { wanting = false; });
   $("boxMake").addEventListener("click", async (e) => {
     const b = e.currentTarget; b.disabled = true; $("boxOops").hidden = true;
-    try { write("myBox", await store.make()); if (!mine()) throw new Error("이 브라우저에는 우편함 열쇠를 저장할 수 없어요. 다른 브라우저에서 열어 주세요."); stand(); await show(); } catch (err) { oops("boxOops", err); }
+    const cat = document.querySelector("[name=boxCat]:checked").value;
+    try { write("myBox", await store.make()); write("boxCat", cat); if (!mine()) throw new Error("이 브라우저에는 우편함 열쇠를 저장할 수 없어요. 다른 브라우저에서 열어 주세요."); stand(); await show(); } catch (err) { oops("boxOops", err); }
     b.disabled = false;
   });
   $("boxShare").addEventListener("click", () => share("내 우편함에 편지 써 줘", opened() ? "고양이 마을에 내 우편함이 있어." : "1월 1일 해돋이에 한꺼번에 열어 볼 거야.", link(`&box=${mine().id}`)));
   $("boxKey").addEventListener("click", () => { const { id, key } = mine(); share("내 우편함 열쇠 (나만 보기)", "", link(`&mybox=${id}&key=${key}`)); });
   $("boxClose").addEventListener("click", async () => {
     if (!confirm("우편함과 받은 편지를 모두 없앨까요? 되돌릴 수 없어요.")) return;
-    try { await store.close(mine()); localStorage.removeItem("myBox"); $("box").close(); say("우편함을 없앴어요."); } catch (e) { oops("boxOops", e); }
+    try { await store.close(mine()); localStorage.removeItem("myBox"); localStorage.removeItem("boxCat"); $("box").close(); say("우편함을 없앴어요."); } catch (e) { oops("boxOops", e); }
   });
 
   // 친구 쪽
@@ -121,6 +133,6 @@ export function takeKey() {
   const k = keyOf(location.hash); if (!k) return false;
   const old = read("myBox", null);
   if (old && old.id !== k.id && !confirm("이 브라우저에 있던 우편함 대신 링크의 우편함을 열까요? 있던 우편함은 열쇠 링크가 없으면 다시 못 열어요.")) { history.replaceState(null, "", location.pathname + location.search); return false; }
-  if (saveHash(k.cat)) write("myBox", { id: k.id, key: k.key });
+  if (fromHash(k.cat)) { saveHash(k.cat); write("boxCat", k.cat); write("myBox", { id: k.id, key: k.key }); } // saveHash는 직접 만든 고양이만 저장해요
   history.replaceState(null, "", location.pathname + location.search); return true;
 }
