@@ -22,5 +22,6 @@
   { "name": "치즈", "fur": "#6f6a63", "pattern": "온몸 줄무늬", "patternColor": "#2f2c2a", "paws": "#ffffff", "scarf": "#f2b233", "resident": true },
   { "name": "쌈뽕이", "fur": "#f2b04a", "pattern": "하트", "patternColor": "#cf7a20", "hat": true, "resident": true },
   { "name": "슈", "fur": "#cfa273", "pattern": "페르시안", "patternColor": "#fffaf2", "eyes": ["#a6d84a", "#a6d84a"], "hat": true, "resident": true },
-  { "name": "노랑이", "fur": "#f7cf4a", "eyes": ["#9a5f22", "#9a5f22"], "scarf": "#d8263c", "resident": true }
+  { "name": "노랑이", "fur": "#f7cf4a", "eyes": ["#9a5f22", "#9a5f22"], "scarf": "#d8263c", "resident": true },
+  { "name": "종성", "fur": "#1a191b", "pattern": "넥타이", "patternColor": "#ffffff", "hat": true, "resident": true }
 ]

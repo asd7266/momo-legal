@@ -140,6 +140,11 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
     for (const [x, y, z, r] of [[-0.2, 0.7, 0.26, 0.15], [0.2, 0.7, 0.26, 0.15], [-0.09, 0.62, 0.32, 0.15], [0.09, 0.62, 0.32, 0.15], [0, 0.52, 0.31, 0.13]]) p.push(part(ball(r, 16), mark, [x, y, z], [0, 0, 0], [1, 1, 0.75]));
     p.push(part(ball(0.17, 14), 0x6b4429, [0.2, 0.72, -0.66], [-0.7, 0, -0.35], [1, 1.7, 1]));
   }
+  if (kind === "tie") { // 목의 넥타이 모양 하얀 털
+    const flat = (pts) => new THREE.ExtrudeGeometry(new THREE.Shape(pts.map((v) => new THREE.Vector2(...v))), { depth: 0.05, bevelEnabled: false });
+    p.push(part(flat([[-0.08, 0.06], [0.08, 0.06], [0.045, -0.05], [-0.045, -0.05]]), mark, [0, 0.7, 0.33], [-0.3, 0, 0]),
+      part(flat([[-0.04, 0], [0.04, 0], [0.095, -0.27], [0, -0.37], [-0.095, -0.27]]), mark, [0, 0.645, 0.345], [-0.08, 0, 0]));
+  }
   if (kind === "tough") { // 치켜뜬 눈썹과 볼의 반창고. 꼬양이는 성격이 깡패예요
     for (const s of [-1, 1]) p.push(part(new THREE.CapsuleGeometry(0.03, 0.15, 4, 8), mark, [s * 0.21, 1.4, 0.515], [-0.25, s * 0.35, s * -1.2], [1, 1, 0.7]));
     for (const r of [0.8, -0.8]) p.push(part(new THREE.BoxGeometry(0.17, 0.055, 0.03), 0xf6dfb8, [0.41, 1.07, 0.435], [0.2, 0.75, r]));
