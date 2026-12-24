@@ -69,9 +69,9 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
     ...(eyes ? [] : [part(new THREE.CapsuleGeometry(0.042, 0.075, 4, 8), kind === "face" && s > 0 ? 0xf4efe8 : ink, [s * 0.21, 1.25, 0.548], [-0.05, s * 0.35, 0], [1, 1, 0.6])]),
   );
   if (eyes) eyes.forEach((c, i) => { const s = i ? 1 : -1; p.push( // 눈동자 색. 화면에서 왼쪽, 오른쪽 차례예요
-    part(ball(0.1, 16), c, [s * 0.21, 1.25, 0.515], [-0.05, s * 0.35, 0], [1, 1.3, 0.6]),
-    kind === "blush" ? part(ball(0.032, 10), 0xffffff, [s * 0.215 - 0.025, 1.3, 0.572]) // 큰 눈의 반짝임
-      : part(new THREE.CapsuleGeometry(0.026, 0.075, 4, 8), 0x1f1c1a, [s * 0.225, 1.25, 0.568], [-0.05, s * 0.35, 0], [1, 1, 0.6])); });
+    ...(kind === "blush" ? [part(ball(0.1, 16), c, [s * 0.21, 1.25, 0.515], [-0.05, s * 0.35, 0], [1, 1.3, 0.6]), part(ball(0.032, 10), 0xffffff, [s * 0.215 - 0.025, 1.3, 0.572])] // 큰 눈의 반짝임
+      : [part(ball(0.09, 16), c, [s * 0.21, 1.25, 0.522], [-0.05, s * 0.35, 0], [1, 1.2, 0.6]), // 색은 가장자리에만. 까만 눈동자가 작으면 무서워 보여요
+        part(ball(0.06, 14), 0x1f1c1a, [s * 0.217, 1.262, 0.552], [-0.05, s * 0.35, 0], [1, 1.2, 0.6]), part(ball(0.021, 8), 0xffffff, [s * 0.217 - 0.022, 1.3, 0.588])])); });
   if (kind === "blush") { // 귀 옆 리본
     for (const s of [-1, 1]) p.push(part(new THREE.ConeGeometry(0.13, 0.22, 12), 0xf27f9b, [0.3 + s * 0.12, 1.7, 0.27], [0, 0, s * Math.PI / 2 - 0.3], [1, 1, 0.5]));
     p.push(part(ball(0.065, 12), 0xe0607f, [0.3, 1.7, 0.29]));
