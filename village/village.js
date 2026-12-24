@@ -48,11 +48,13 @@ export const part = (geo, color, pos, rot = [0, 0, 0], scale = [1, 1, 1]) =>
     new THREE.Vector3(...pos), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(...scale)));
 
 const FACE_SPOTS = [[0.42, 0.24, 0.86, 0.4], [0.62, 0.7, 0.35, 0.45], [0.3, 0.66, 0.68, 0.22], [-0.38, 0.72, 0.58, 0.21], [-0.55, 0.62, 0.56, 0.15], [-0.66, -0.28, 0.7, 0.17], [-0.52, -0.4, 0.75, 0.12]]; // 얼굴에서의 방향과 크기
+const MALINOIS_SPOTS = [[-0.36, 0.5, 0.8, 0.12], [0.36, 0.5, 0.8, 0.12]]; // 눈썹 점
 // 발이 y=0, 앞이 +z, 키 약 1.9
 const GREET = [{ x: 1.4, z: 14.2, rot: -0.5 }, { x: -2.7, z: 12.6, rot: 0.5 }];
 export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true, tail = fur }) {
   const ball = (r, s = 20) => new THREE.SphereGeometry(r, s, Math.round(s * 0.7));
   const ear = (side) => (kind === "calico" ? (side < 0 ? 0xe3a167 : 0x4a4440) : (kind === "patch" || kind === "face") && side > 0 ? mark : fur);
+  const paw = kind === "malinois" ? mark : fur;
   const p = [
     part(ball(0.42), fur, [0, 0.48, 0], [0, 0, 0], [1, 1.1, 0.9]),
     part(ball(0.6, 26), fur, [0, 1.2, 0.02], [0, 0, 0], [1.06, 0.93, 0.93]),
@@ -61,18 +63,23 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
   ];
   if (ears) for (const s of [-1, 1]) p.push(part(new THREE.ConeGeometry(0.24, 0.5, 14), ear(s), [s * 0.36, 1.76, 0], [0, 0, s * -0.34], [1, 1, 0.7]));
   for (const s of [-1, 1]) p.push(
-    part(ball(0.13, 12), fur, [s * 0.38, 0.62, 0.2]),
-    part(ball(0.16, 12), fur, [s * 0.19, 0.12, 0.14], [0, 0, 0], [1, 0.75, 1.25]),
+    part(ball(0.13, 12), paw, [s * 0.38, 0.62, 0.2]),
+    part(ball(0.16, 12), paw, [s * 0.19, 0.12, 0.14], [0, 0, 0], [1, 0.75, 1.25]),
     part(new THREE.CapsuleGeometry(0.042, 0.075, 4, 8), kind === "face" && s > 0 ? 0xf4efe8 : ink, [s * 0.21, 1.25, 0.548], [-0.05, s * 0.35, 0], [1, 1, 0.6]),
   );
   const stripe = (x, len, w) => part(new THREE.TorusGeometry(0.575, w, 6, 12, len), mark, [x, 1.2, 0.02], [0, -Math.PI / 2, 0.75], [1, 0.97, 1]);
   if (kind === "stripe") p.push(part(new THREE.TorusGeometry(0.545, 0.07, 8, 18, 1.15), mark, [0, 1.2, 0.02], [0, -Math.PI / 2, 0.6], [1, 0.97, 1]));
   if (kind === "tabby") p.push(stripe(0, 1.1, 0.035), stripe(-0.16, 1.0, 0.03), stripe(0.16, 1.0, 0.03));
   if (kind === "star") p.push(part(new THREE.OctahedronGeometry(0.1), mark, [0, 1.52, 0.44], [-0.6, 0, 0], [1, 1.3, 0.5]));
-  if (kind === "face") for (const [x, y, z, size] of FACE_SPOTS) { // 하얀 얼굴에 섞인 둥근 얼룩. 얼룩 속 눈은 밝게 그려요
+  const spots = { face: FACE_SPOTS, malinois: MALINOIS_SPOTS }[kind] ?? [];
+  for (const [x, y, z, size] of spots) { // 얼굴의 둥근 얼룩. 진도리는 얼룩 속 눈을 밝게 그려요
     const spot = new THREE.SphereGeometry(0.613, 24, 8, 0, Math.PI * 2, 0, size);
     spot.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(x, y, z).normalize()));
     p.push(part(spot, mark, [0, 1.2, 0.02], [0, 0, 0], [1.06, 0.93, 0.93]));
+  }
+  if (kind === "malinois") {
+    p.push(part(ball(0.3), mark, [0, 0.5, 0.17], [0, 0, 0], [0.95, 1.15, 0.8])); // 가슴
+    for (const s of [-1, 1]) p.push(part(new THREE.ConeGeometry(0.15, 0.34, 12), mark, [s * 0.35, 1.76, 0.085], [0, 0, s * -0.34], [1, 1, 0.7])); // 귀 안쪽
   }
   if (kind === "patch") p.push(part(new THREE.SphereGeometry(0.607, 18, 12, 1.7, 1.25, 0.2, 1.15), mark, [0, 1.2, 0.02], [0, 0, 0], [1.06, 0.93, 0.93])); // 머리 한쪽 얼룩
   if (kind === "patch") p.push( // 등과 배 옆 얼룩

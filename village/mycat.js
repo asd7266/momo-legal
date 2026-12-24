@@ -1,5 +1,5 @@
 // 내 고양이 만들기. 만든 고양이는 이 브라우저에만 저장하고, 내 화면과 내 링크를 연 친구 화면에만 보여요
-import { PATTERNS, readGuests } from "./guests.js";
+import { ASKED, PATTERNS, readGuests } from "./guests.js";
 import { catGeometry } from "./village.js";
 
 const COLORS = { "하양": "#f7f4ee", "크림": "#ecd3a8", "치즈": "#eda766", "갈색": "#8f6243", "회색": "#8d9198", "까망": "#2b2a2c" };
@@ -42,7 +42,7 @@ function choices(box, key, names, swatch) {
 export function createMyCat(portrait, enter) {
   const form = $("make").querySelector("form"), pick = () => Object.fromEntries(new FormData(form));
   choices("furs", "fur", Object.keys(COLORS), true);
-  choices("patterns", "pattern", Object.keys(PATTERNS).filter((n) => n !== "얼굴 얼룩"), false); // 얼굴 얼룩은 댓글로 신청한 고양이만 써요
+  choices("patterns", "pattern", Object.keys(PATTERNS).filter((n) => !ASKED.includes(n)), false);
   choices("marks", "patternColor", Object.keys(COLORS), true);
   choices("tails", "tail", Object.keys(COLORS), true);
   const shoot = (c, cv, view) => { const g = catGeometry(toCat({ ...c, name: "고양이" }).look); portrait(g, cv, view); g.dispose(); };

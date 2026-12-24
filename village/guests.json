@@ -1,4 +1,4 @@
 [
   { "name": "진도리", "fur": "#ffffff", "pattern": "얼굴 얼룩", "patternColor": "#2b2a2c", "resident": true },
-  { "name": "아킬이", "fur": "#2b2a2c" }
+  { "name": "아킬이", "fur": "#2b2a2c", "pattern": "말리노이즈", "patternColor": "#b5733c" }
 ]
