@@ -1,0 +1,339 @@
+import * as THREE from "./three.min.js";
+import { createVillage, COATS, TREE_R, WORLD_R, heightAt, smooth } from "./village.js";
+import { createTree, TREE_H } from "./tree.js";
+import { createXmas } from "./xmas.js";
+import { readGuests } from "./guests.js";
+import { clockText, gatherAt, nextSky, sunAt } from "./clock.js";
+import { addWish, CAT_WISHES, isMine, loadWishes, MAX_BODY, removeWish, reportWish } from "./wishes.js";
+
+const $ = (id) => document.getElementById(id);
+const local = ["localhost", "127.0.0.1"].includes(location.hostname);
+// 시험용 주소 값은 내 컴퓨터에서만 들어요. 공개된 마을에서 주민 수를 꾸밀 수 없게요.
+const q = local ? new URLSearchParams(location.search) : new URLSearchParams();
+const film = q.has("film");
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: true, preserveDrawingBuffer: film });
+} catch (e) {
+  $("rule").textContent = "이 기기에서는 3D 마을을 열 수 없어요. 다른 브라우저로 열어 주세요.";
+  $("coats").hidden = true; document.querySelector("#intro button").hidden = true;
+  throw e;
+}
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
+const village = createVillage({ tree: !film }); // 릴스는 트리 없는 마을 그대로
+const tree = film ? null : createTree(village.scene);
+const xmas = film ? null : createXmas(village);
+village.snow.visible = !calm;
+
+let slow = false, lag = 0; // 느린 폰에서는 화면을 덜 촘촘하게 그려요
+function resize() {
+  renderer.setPixelRatio(film ? 1 : slow ? 1 : Math.min(devicePixelRatio, 2));
+  const [w, h] = film ? [1080, 1920] : [innerWidth, innerHeight];
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.fov = camera.aspect < 1 ? 58 : 45;
+  camera.updateProjectionMatrix();
+}
+addEventListener("resize", resize); resize();
+
+// 주민 수
+let asOf = "";
+async function loadCount() {
+  if (q.has("count")) return village.setCount(Number(q.get("count")));
+  try {
+    const r = await fetch("./village.json", { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    const d = await r.json();
+    const [, m, day] = d.asOf.split("-").map(Number);
+    village.setCount(d.residents); asOf = ` (${m}월 ${day}일 기준)`;
+    $("who").textContent = `주민 ${d.residents.toLocaleString("ko-KR")}마리${asOf}`;
+  } catch (e) {
+    console.error("주민 수를 못 읽었어요", e);
+    $("who").textContent = "주민 수를 불러오지 못했어요";
+  }
+}
+
+// 댓글로 초대한 고양이. 주민 수(팔로워 수)와 따로 세요
+let guests = [];
+async function loadGuests() {
+  try {
+    const r = await fetch("./guests.json", { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    const d = readGuests(await r.json()); guests = d.guests; for (const e of d.errors) console.error("초대 고양이 목록", e);
+  } catch (e) { console.error("초대 고양이를 못 읽었어요", e); }
+  if (film || !guests.length) return;
+  village.setGuests(guests); $("who").textContent = [$("who").textContent, `초대 고양이 ${guests.length}마리`].filter(Boolean).join(", ");
+  guests.forEach((g, i) => coatChoice("guests", `guest:${i}`, g.name, g.css)); $("guests").hidden = false;
+}
+
+function coatChoice(box, value, name, color) {
+  const l = document.createElement("label"), i = document.createElement("input"), dot = document.createElement("i");
+  i.type = "radio"; i.name = "coat"; i.value = value; i.checked = value === "saechim";
+  dot.style.background = color;
+  l.append(i, dot, name); $(box).append(l);
+}
+for (const [id, c] of Object.entries(COATS)) coatChoice("coats", id, c.name, `#${c.fur.toString(16).padStart(6, "0")}`);
+
+// 걷기
+const me = { mesh: null, x: -1.2, z: 14, rot: Math.PI, goal: null, sitting: false };
+let yaw = 0, pitch = 0.6, dist = 13;
+const keys = new Set();
+const mark = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.5, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.9, depthTest: false }));
+mark.visible = false; village.scene.add(mark);
+
+$("intro").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const coat = new FormData(e.target).get("coat");
+  me.mesh = coat.startsWith("guest:") ? village.takeGuest(Number(coat.slice(6))) : village.catMesh(coat);
+  $("intro").hidden = true; $("bottom").hidden = $("sky").hidden = false;
+});
+
+const ray = new THREE.Raycaster(), pt = new THREE.Vector2(), fingers = new Map();
+let moved = 0, pinch = 0;
+const canvas = renderer.domElement;
+canvas.addEventListener("pointerdown", (e) => { canvas.setPointerCapture(e.pointerId); if (!fingers.size) moved = 0; fingers.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; });
+canvas.addEventListener("pointermove", (e) => {
+  const p = fingers.get(e.pointerId); if (!p) return;
+  const dx = e.clientX - p[0], dy = e.clientY - p[1];
+  fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  moved += Math.abs(dx) + Math.abs(dy);
+  if (fingers.size === 2) {
+    const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (pinch) zoom((pinch - d) * 0.04); pinch = d; moved = 99;
+  } else if (moved > 8 && orbit) { orbit.a -= dx * 0.007; orbit.y = Math.min(15, Math.max(3, orbit.y + dy * 0.03)); orbit.ask = false; }
+  else if (moved > 8) { yaw -= dx * 0.006; pitch = Math.min(1.1, Math.max(0.12, pitch + dy * 0.004)); }
+});
+const zoom = (d) => { if (orbit) { orbit.d = Math.min(32, Math.max(9, orbit.d + d * 1.6)); return; } dist = Math.min(22, Math.max(6, dist + d)); };
+const lift = (e) => { if (fingers.delete(e.pointerId) && e.type === "pointerup" && moved <= 8 && me.mesh) tap(e); };
+canvas.addEventListener("pointerup", lift); canvas.addEventListener("pointercancel", lift);
+canvas.addEventListener("wheel", (e) => { e.preventDefault(); zoom(e.deltaY * 0.01); }, { passive: false });
+addEventListener("keydown", (e) => { if (me.mesh && !orbit && !document.querySelector("dialog[open]") && /^(Arrow|Key[WASD]$)/.test(e.code)) { keys.add(e.code); e.preventDefault(); } });
+addEventListener("keyup", (e) => keys.delete(e.code));
+addEventListener("blur", () => keys.clear());
+
+function tap(e) {
+  const w = tree.pick(camera, e.clientX, e.clientY, innerWidth, innerHeight);
+  if (w) openWish(w.id); else if (!orbit) walkTo(e);
+}
+function walkTo(e) {
+  ray.setFromCamera(pt.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2), camera);
+  const hit = ray.intersectObject(village.ground)[0]; if (!hit) return;
+  me.goal = { x: hit.point.x, z: hit.point.z }; me.sitting = false;
+  mark.position.set(hit.point.x, hit.point.y + 0.08, hit.point.z); mark.visible = true;
+}
+
+const nearestChair = () => village.chairs.reduce((a, c, i) => {
+  if (village.gathered && i < village.count) return a; // 주민이 앉은 의자
+  const d = Math.hypot(c.x - me.x, c.z - me.z); return d < a.d ? { c, d } : a;
+}, { c: null, d: 2.6 }).c;
+$("sit").addEventListener("click", () => {
+  if (me.sitting) { me.sitting = false; me.z += 1.1; return; }
+  const c = nearestChair(); if (!c) return;
+  Object.assign(me, { x: c.x, z: c.z, rot: Math.PI, sitting: true, goal: null }); yaw = 0; pitch = 0.16; mark.visible = false;
+});
+
+function step(dt) {
+  let dx = 0, dz = 0;
+  const has = (...k) => k.some((c) => keys.has(c));
+  const f = has("ArrowUp", "KeyW") - has("ArrowDown", "KeyS"), s = has("ArrowRight", "KeyD") - has("ArrowLeft", "KeyA");
+  if (f || s) {
+    dx = -Math.sin(yaw) * f + Math.cos(yaw) * s; dz = -Math.cos(yaw) * f - Math.sin(yaw) * s;
+    me.goal = null; me.sitting = false;
+  } else if (me.goal) { dx = me.goal.x - me.x; dz = me.goal.z - me.z; }
+  const d = Math.hypot(dx, dz), go = Math.min(me.goal ? d : 1, 5.2 * dt);
+  if (d < 0.05) { me.goal = null; mark.visible = false; return false; }
+  const ox = me.x, oz = me.z;
+  me.x += (dx / d) * go; me.z += (dz / d) * go;
+  for (const o of village.obstacles) {
+    const gap = Math.hypot(me.x - o.x, me.z - o.z), r = o.r + 0.5;
+    if (gap < r) { // 옆으로 비켜 가기
+      const nx = (me.x - o.x) / (gap || 1), nz = (me.z - o.z) / (gap || 1), side = Math.sign(nx * dz - nz * dx) || 1;
+      me.x = o.x + nx * r - nz * -side * go * 0.7; me.z = o.z + nz * r + nx * -side * go * 0.7;
+      if (me.goal && Math.hypot(me.goal.x - o.x, me.goal.z - o.z) < r) { me.goal = null; mark.visible = false; }
+    }
+  }
+  const out = Math.hypot(me.x, me.z);
+  if (out > WORLD_R) { me.x *= WORLD_R / out; me.z *= WORLD_R / out; if (me.goal) { me.goal = null; mark.visible = false; } }
+  const turn = Math.atan2(me.x - ox, me.z - oz) - me.rot;
+  me.rot += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 10);
+  return true;
+}
+
+// 말풍선
+const LINES = ["오늘 뭐 했어?", "소원 빌었어? 나는 빌었어.", "발 시리다. 그래도 좋다.", "여기 귤 있어.", "너도 이사 왔어?", "눈 밟는 소리 좋지?", "이장님이 의자를 잔뜩 놨더라.", "자려고 했는데 불 켜져 있길래."];
+function momoLine() {
+  if (village.gathered) return "새해다. 올해도 네 편이야.";
+  return "왔구나! 트리에 소원 하나 걸고 가. 내가 잘 지키고 있을게.";
+}
+const head = new THREE.Vector3();
+function talk() {
+  const m = village.momo.userData.at;
+  let best = { d: 2.8, text: "", x: 0, z: 0 };
+  const dm = Math.hypot(m.x - me.x, m.z - me.z);
+  if (dm < 3.4) best = { d: 0, text: momoLine(), x: m.x, z: m.z };
+  [...village.cats, ...village.guests].forEach((c, i) => { if (!c.now) return; const d = Math.hypot(c.now.x - me.x, c.now.z - me.z); if (d < best.d) best = { d, text: LINES[i % LINES.length], ...c.now }; });
+  const el = $("say"); if (el.hidden === !!best.text) el.hidden = !best.text;
+  if (!best.text) return;
+  if (el.textContent !== best.text) el.textContent = best.text;
+  head.set(best.x, heightAt(best.x, best.z) + 2.7, best.z).project(camera);
+  const w = el.offsetWidth / 2 + 8, x = Math.min(innerWidth - w, Math.max(w, (head.x + 1) / 2 * innerWidth)), y = Math.max(110 + el.offsetHeight, (1 - head.y) / 2 * innerHeight);
+  el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+}
+
+// 소원 트리
+let orbit = null, wishes = [...CAT_WISHES], open = null;
+const HINT = $("hint").textContent;
+let hintUntil = 0;
+const say = (text) => { $("hint").textContent = text; hintUntil = performance.now() + 4000; };
+const showCount = (n) => { $("next").textContent = n ? `소원 읽기 ${n.toLocaleString("ko-KR")}` : "소원 읽기"; };
+let total = 0;
+async function refresh() {
+  try {
+    const d = await loadWishes(); wishes = [...CAT_WISHES, ...d.list]; total = d.total; showCount(total);
+  } catch (e) { console.error("소원을 못 불러왔어요", e); say("소원을 불러오지 못했어요. 조금 뒤에 다시 열어 주세요."); }
+  tree?.setWishes(wishes);
+}
+function lookAtTree(spot) {
+  orbit = spot ? { a: spot.a, y: spot.y, d: Math.hypot(spot.x, spot.z) + 9 } : { a: Math.atan2(me.z, me.x), y: 8.4, d: camera.aspect < 1 ? 27 : 23 };
+  $("view").textContent = "걸어 다니기"; $("say").hidden = true; me.goal = null; mark.visible = false; keys.clear();
+}
+$("view").addEventListener("click", () => {
+  if (orbit) { orbit = null; $("view").textContent = "트리 보기"; } else { lookAtTree(); say("장식을 누르면 소원이 열려요. 밀면 트리가 돌아가요."); }
+});
+function openWish(id) {
+  const w = wishes.find((x) => x.id === id), spot = tree.spot(id); if (!w || !spot) return;
+  open = id; tree.choose(id); lookAtTree(spot);
+  $("letter").textContent = w.body; $("from").textContent = `${w.name || "이름 없는 집사"} 씀`;
+  $("report").hidden = !!w.cat || isMine(id); $("remove").hidden = !isMine(id);
+  if (!$("read").open) $("read").showModal();
+}
+const hanging = () => wishes.filter((w) => tree.spot(w.id));
+const turnPage = (by) => { const list = hanging(), i = list.findIndex((w) => w.id === open); openWish(list[(i + by + list.length) % list.length].id); };
+$("before").addEventListener("click", () => turnPage(1)); $("after").addEventListener("click", () => turnPage(-1)); // 다음은 더 오래된 소원
+$("next").addEventListener("click", () => openWish(hanging().at(-1).id));
+$("read").addEventListener("close", () => { tree.choose(null); if (orbit) orbit.d = Math.max(orbit.d, 19); });
+for (const b of document.querySelectorAll("[data-close]")) b.addEventListener("click", () => b.closest("dialog").close());
+function drop(id) { wishes = wishes.filter((w) => w.id !== id); tree.setWishes(wishes); $("read").close(); }
+$("report").addEventListener("click", async (e) => {
+  if (!confirm("이 소원을 신고할까요? 내 화면에서는 바로 사라져요.")) return;
+  e.target.disabled = true;
+  try { await reportWish(open); drop(open); say("신고했어요. 알려 줘서 고마워요."); } catch (err) { alert(err.message); }
+  e.target.disabled = false;
+});
+$("remove").addEventListener("click", async (e) => {
+  if (!confirm("내 소원을 지울까요? 되돌릴 수 없어요.")) return;
+  e.target.disabled = true;
+  try { await removeWish(open); drop(open); showCount(--total); say("소원을 지웠어요."); } catch (err) { alert(err.message); }
+  e.target.disabled = false;
+});
+$("wish").addEventListener("click", () => { $("oops").hidden = true; $("write").showModal(); });
+$("body").addEventListener("input", (e) => { $("count").textContent = `${e.target.value.length}/${MAX_BODY}`; });
+$("write").querySelector("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("hang").disabled = true; $("oops").hidden = true;
+  try {
+    const w = await addWish($("name").value.trim(), $("body").value.trim());
+    wishes.push(w); tree.setWishes(wishes); showCount(++total);
+    e.target.reset(); $("count").textContent = `0/${MAX_BODY}`; $("write").close();
+    lookAtTree(tree.spot(w.id)); tree.drop(w.id, performance.now() / 1000 + 0.5); say("소원을 트리에 걸었어요.");
+  } catch (err) { $("oops").textContent = err.message; $("oops").hidden = false; }
+  $("hang").disabled = false;
+});
+
+// 하늘: 평소에는 지금 서울 하늘이고, 단추를 누르면 해가 움직여서 아침이나 밤으로 가요
+const start = q.has("at") ? Date.parse(q.get("at")) - Date.now() : 0;
+let glide = { from: start, to: start, at: -1e9 }, away = false, skyLabel = "";
+const shift = (ms) => glide.from + (glide.to - glide.from) * smooth(0, 7000, ms - glide.at);
+$("sky").addEventListener("click", () => {
+  const ms = performance.now(), from = shift(ms), t = Date.now() + from;
+  let to = away ? start : nextSky(t, sunAt(t).alt > -3) - Date.now();
+  while (to < from) to += 86400e3; // 해는 앞으로만 가요
+  glide = { from, to, at: ms }; away = !away;
+});
+
+const eye = new THREE.Vector3(), look = new THREE.Vector3(), wantEye = new THREE.Vector3(), wantLook = new THREE.Vector3(), V = new THREE.Vector3();
+// 고양이와 카메라 사이에 트리가 있으면 카메라를 당기면서 고양이 위로 올려요
+const treeR = (y) => 7.4 * (1 - y / (TREE_H + 1));
+function keepOutOfTree(from, to) {
+  const y = heightAt(me.x, me.z) + 1.6;
+  for (let k = 0.05; k <= 1; k += 0.05) {
+    const x = me.x + (from.x - me.x) * k, z = me.z + (from.z - me.z) * k;
+    if (Math.hypot(x, z) < treeR(y + (from.y - y) * k)) {
+      const near = k - 0.05;
+      from.set(me.x + (from.x - me.x) * near, y + (from.y - y) * near + (1 - near) * 5.5, me.z + (from.z - me.z) * near);
+      to.lerp(V.set(me.x, y - 0.6, me.z), 1 - near); return;
+    }
+  }
+}
+let last = 0, clock = "";
+function frame(ms) {
+  const wait = ms - last * 1000; // 1초쯤 계속 30fps 아래면 느린 폰이에요
+  lag = wait > 36 && wait < 250 ? lag + 1 : Math.max(0, lag - 1);
+  if (!slow && lag > 30) { slow = true; resize(); }
+  const t = ms / 1000, dt = Math.min(0.05, t - last); last = t;
+  const now = Date.now() + start, sky = Date.now() + shift(ms), text = clockText(now);
+  if (text !== clock) $("clock").textContent = clock = text;
+  const sun = sunAt(sky);
+  village.setSun(sun, gatherAt(now));
+  const label = away ? "지금 하늘로" : sun.alt > -3 ? "밤 보기" : "아침 보기";
+  if (label !== skyLabel) $("sky").textContent = skyLabel = label;
+  if (hintUntil && ms > hintUntil) { hintUntil = 0; $("hint").textContent = orbit ? "장식을 누르면 소원이 열려요." : HINT; }
+  if (me.mesh) {
+    const walking = !orbit && !me.sitting && step(dt);
+    village.catMatrix(me.mesh.matrix, me.x, me.z, me.rot, t, 0, walking, me.sitting ? 0.52 : 0);
+    const y = heightAt(me.x, me.z);
+    wantLook.set(me.x - Math.sin(yaw) * 3.5, y + 1.5 + (me.sitting ? 1.4 : 0), me.z - Math.cos(yaw) * 3.5); // 고양이보다 조금 앞을 봐요
+    wantEye.set(me.x + Math.sin(yaw) * Math.cos(pitch) * dist, y + 1.6 + Math.sin(pitch) * dist, me.z + Math.cos(yaw) * Math.cos(pitch) * dist);
+    if (!orbit) keepOutOfTree(wantEye, wantLook);
+    wantEye.y = Math.max(wantEye.y, heightAt(wantEye.x, wantEye.z) + 0.8);
+    if (orbit) {
+      const near = orbit.d < 16.5, low = $("read").open ? 2.6 : 0; // 편지가 열리면 장식이 그 위로 보이게
+      wantLook.set(0, orbit.y - low, 0);
+      wantEye.set(Math.cos(orbit.a) * orbit.d, orbit.y - low + (near ? 1 : 4.5), Math.sin(orbit.a) * orbit.d);
+    }
+    $("sit").hidden = !!orbit || (!me.sitting && !nearestChair()); $("sit").textContent = me.sitting ? "일어나기" : "의자에 앉기";
+  } else {
+    const a = calm ? 0.35 : 0.35 + Math.sin(t * 0.08) * 0.5;
+    wantEye.set(Math.sin(a) * 37, 17, Math.cos(a) * 37); wantLook.set(0, camera.aspect < 1 ? 0.5 : 4, 0);
+  }
+  const k = last && eye.lengthSq() ? 1 - Math.exp(-dt * 5) : 1;
+  eye.lerp(wantEye, k); look.lerp(wantLook, k);
+  const gap = Math.hypot(eye.x, eye.z), r = treeR(eye.y); // 옮겨 가는 길에도 가지 속은 비켜 가요
+  if (gap < r) { eye.x *= r / (gap || 1); eye.z *= r / (gap || 1); }
+  camera.position.copy(eye); camera.lookAt(look); camera.updateMatrixWorld();
+  village.update(calm ? 0 : t, me.mesh ? me : undefined);
+  const day = smooth(-4, 6, sun.alt);
+  tree.update(calm ? 2 : t, day); xmas.update(calm ? 2 : t, day);
+  if (me.mesh && !orbit) talk();
+  renderer.render(village.scene, camera);
+  requestAnimationFrame(frame);
+}
+
+await loadCount();
+await loadGuests();
+if (!film) await refresh();
+if (local) Object.assign(window, { village, xmas, camera, renderer, me });
+if (film) {
+  // 릴스용: 화면 글과 자동 움직임 없이, 부른 순간만 그려요.
+  for (const id of ["top", "intro", "bottom", "say", "sky"]) $(id).hidden = true;
+  await document.fonts.load('62px "Do Hyeon"', "고양이마을주민0123456789").catch(() => {});
+  village.setCount(village.count);
+  // 장면 전체를 매번 받아서, 순서 없이 뽑아도 같은 그림이 나와요.
+  const first = village.count;
+  window.renderAt = (t, { from = [14, 27, 38], to = [0, -7, -4], fov = 58, count = first, arriveAt = null, lights = null, doors = {}, sky = 0, gather = false, chairs = village.chairs.length, momo = null, guests: invited = false } = {}) => {
+    camera.position.set(...from); camera.lookAt(...to); camera.fov = fov; camera.updateProjectionMatrix();
+    village.setSunrise(sky, gather);
+    if (!!village.guests.length !== (invited && guests.length > 0)) village.setGuests(invited ? guests : []);
+    village.setCount(0); if (arriveAt !== null) village.setCount(Math.max(0, count - 1)); // 마지막 한 마리만 걸어 나와요
+    village.setCount(count, arriveAt);
+    village.lightWindows(lights);
+    for (const h of village.houses) village.setDoor(h.i, doors[h.i] ?? 0);
+    village.setChairs(chairs); village.setMomo(momo);
+    village.update(t); renderer.render(village.scene, camera);
+  };
+  window.renderAt(0);
+} else requestAnimationFrame(frame);

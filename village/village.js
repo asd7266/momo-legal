@@ -1,0 +1,471 @@
+// 고양이 마을 3D 장면. 웹앱(main.js)과 릴스가 같이 써요.
+// 모든 움직임은 시간 t(초)만으로 정해져서, 같은 t면 언제나 같은 그림이 나와요.
+import * as THREE from "./three.min.js";
+
+export const COATS = {
+  danpung: { name: "단풍이", fur: 0xf0b27c, mark: 0xd9803f, kind: "tabby" },
+  gureum: { name: "구름이", fur: 0xf6f4f0 },
+  bomi: { name: "봄이", fur: 0xf7f1e9, kind: "calico" },
+  saechim: { name: "새침이", fur: 0x3a3633, ink: 0xf4efe8 },
+  byeori: { name: "별이", fur: 0xcfd2ea, mark: 0xffe9a8, kind: "star" },
+  hodu: { name: "호두", fur: 0xb0845c },
+  kkabul: { name: "까불이", fur: 0xc9c8ce, mark: 0x9a99a3, kind: "tabby" },
+};
+const COAT_IDS = Object.keys(COATS);
+export const MOMO = { fur: 0x6b6e73, mark: 0xfbfaf8, kind: "stripe", sash: true, ears: false };
+
+const HILL = { x: 0, z: -34, r: 18, h: 6 };
+export const WORLD_R = 46;
+const CHAIR_ROWS = 4, CHAIR_COLS = 10;
+const GOLDEN = Math.PI * (3 - Math.sqrt(5));
+
+export const rand = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+export const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+export function heightAt(x, z) {
+  const d = Math.hypot(x - HILL.x, z - HILL.z);
+  const r = Math.hypot(x, z);
+  const bumps = (Math.sin(x * 0.21) * Math.cos(z * 0.17) + Math.sin(x * 0.09 + 2)) * 0.35 * smooth(9, 26, r);
+  return HILL.h * (1 - smooth(4, HILL.r, d)) + bumps;
+}
+
+function paint(geo, color) {
+  const g = geo.index ? geo.toNonIndexed() : geo;
+  g.deleteAttribute("uv");
+  const c = new THREE.Color(color), n = g.attributes.position.count, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
+  g.setAttribute("color", new THREE.BufferAttribute(a, 3));
+  return g;
+}
+export const part = (geo, color, pos, rot = [0, 0, 0], scale = [1, 1, 1]) =>
+  paint(geo, color).applyMatrix4(new THREE.Matrix4().compose(
+    new THREE.Vector3(...pos), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(...scale)));
+
+// 발이 y=0, 앞이 +z, 키 약 1.9
+export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true, tail = fur }) {
+  const ball = (r, s = 20) => new THREE.SphereGeometry(r, s, Math.round(s * 0.7));
+  const ear = (side) => (kind === "calico" ? (side < 0 ? 0xe3a167 : 0x4a4440) : kind === "patch" && side > 0 ? mark : fur);
+  const p = [
+    part(ball(0.42), fur, [0, 0.48, 0], [0, 0, 0], [1, 1.1, 0.9]),
+    part(ball(0.6, 26), fur, [0, 1.2, 0.02], [0, 0, 0], [1.06, 0.93, 0.93]),
+    part(new THREE.CapsuleGeometry(0.075, 0.45, 4, 8), tail, [0.12, 0.5, -0.5], [-0.7, 0, -0.35]),
+    part(new THREE.TorusGeometry(0.1, 0.024, 6, 12, Math.PI * 0.8), ink, [0, 1.09, 0.565], [-0.12, 0, Math.PI * 1.1]),
+  ];
+  if (ears) for (const s of [-1, 1]) p.push(part(new THREE.ConeGeometry(0.24, 0.5, 14), ear(s), [s * 0.36, 1.76, 0], [0, 0, s * -0.34], [1, 1, 0.7]));
+  for (const s of [-1, 1]) p.push(
+    part(ball(0.13, 12), fur, [s * 0.38, 0.62, 0.2]),
+    part(ball(0.16, 12), fur, [s * 0.19, 0.12, 0.14], [0, 0, 0], [1, 0.75, 1.25]),
+    part(new THREE.CapsuleGeometry(0.042, 0.075, 4, 8), ink, [s * 0.21, 1.25, 0.548], [-0.05, s * 0.35, 0], [1, 1, 0.6]),
+  );
+  const stripe = (x, len, w) => part(new THREE.TorusGeometry(0.575, w, 6, 12, len), mark, [x, 1.2, 0.02], [0, -Math.PI / 2, 0.75], [1, 0.97, 1]);
+  if (kind === "stripe") p.push(part(new THREE.TorusGeometry(0.545, 0.07, 8, 18, 1.15), mark, [0, 1.2, 0.02], [0, -Math.PI / 2, 0.6], [1, 0.97, 1]));
+  if (kind === "tabby") p.push(stripe(0, 1.1, 0.035), stripe(-0.16, 1.0, 0.03), stripe(0.16, 1.0, 0.03));
+  if (kind === "star") p.push(part(new THREE.OctahedronGeometry(0.1), mark, [0, 1.52, 0.44], [-0.6, 0, 0], [1, 1.3, 0.5]));
+  if (kind === "patch") p.push( // 머리 한쪽과 등, 배 옆에 얼룩
+    part(new THREE.SphereGeometry(0.607, 18, 12, 1.7, 1.25, 0.2, 1.15), mark, [0, 1.2, 0.02], [0, 0, 0], [1.06, 0.93, 0.93]),
+    part(new THREE.SphereGeometry(0.427, 16, 10, 4.1, 1.5, 0.7, 1.1), mark, [0, 0.48, 0], [0, 0, 0], [1, 1.1, 0.9]),
+    part(new THREE.SphereGeometry(0.427, 16, 10, 0.2, 0.9, 1, 0.9), mark, [0, 0.48, 0], [0, 0, 0], [1, 1.1, 0.9]));
+  if (sash) p.push(part(new THREE.TorusGeometry(0.44, 0.055, 6, 26), 0xf4ead8, [0, 0.52, 0], [Math.PI / 2, 0.75, 0], [1, 0.92, 1.6]));
+  return THREE.mergeGeometries(p);
+}
+
+// 크리스마스 옷: 산타 모자와 목도리
+export const HAT = () => [
+  part(new THREE.ConeGeometry(0.29, 0.62, 16), 0xd8263c, [0.04, 2.0, 0], [0, 0, -0.16]),
+  part(new THREE.TorusGeometry(0.28, 0.08, 8, 20), 0xfbfaf8, [0, 1.74, 0], [Math.PI / 2, 0, 0]),
+  part(new THREE.SphereGeometry(0.1, 10, 8), 0xfbfaf8, [0.1, 2.32, 0]),
+];
+const SCARVES = [0xd8263c, 0x2f8a5a, 0x3c6fc4, 0xf2b233];
+const SCARF = (color) => [
+  part(new THREE.TorusGeometry(0.37, 0.095, 8, 22), color, [0, 0.82, 0.02], [Math.PI / 2, 0, 0], [1, 0.95, 1]),
+  part(new THREE.BoxGeometry(0.17, 0.42, 0.07), color, [0.17, 0.6, 0.42], [-0.15, 0, 0.1]),
+];
+
+function houseParts(h) {
+  const m = new THREE.Matrix4().compose(new THREE.Vector3(h.x, h.y, h.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), h.rot), new THREE.Vector3(h.s, h.s, h.s));
+  const wall = [0x8a5a3c, 0xd8c3a0, 0x6f7a8c, 0xa56b4a][h.i % 4];
+  const roof = new THREE.Shape([[-2.15, 0], [2.15, 0], [2.05, 0.3], [0.18, 1.9], [-0.18, 1.9], [-2.05, 0.3]].map((v) => new THREE.Vector2(...v)));
+  const g = THREE.mergeGeometries([
+    part(new THREE.BoxGeometry(3.4, 3, 3.2), wall, [0, 0.9, 0]),
+    part(new THREE.ExtrudeGeometry(roof, { depth: 3.6, bevelEnabled: true, bevelSize: 0.12, bevelThickness: 0.12, bevelSegments: 3 }), 0xf3f7ff, [0, 2.3, -1.8]),
+    part(new THREE.BoxGeometry(0.55, 1.2, 0.55), 0x7c6a63, [1, 3.9, -0.6]),
+    part(new THREE.BoxGeometry(0.72, 0.2, 0.72), 0xf3f7ff, [1, 4.55, -0.6]),
+    part(new THREE.BoxGeometry(1.24, 1.12, 0.1), 0xf4ead8, [-0.75, 1.3, 1.6]),
+    part(new THREE.BoxGeometry(1.4, 0.16, 0.35), 0xf3f7ff, [-0.75, 0.72, 1.72]),
+  ]);
+  return g.applyMatrix4(m);
+}
+
+export const glowTexture = () => {
+  const c = document.createElement("canvas"); c.width = c.height = 128;
+  const x = c.getContext("2d"), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.4, "rgba(255,255,255,.35)"); g.addColorStop(1, "rgba(255,255,255,0)");
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+};
+
+// 어두운 밤에도 제 색이 보이게 자기 색으로 은은하게 빛나는 재질
+export const selfLit = (mat, k) => { mat.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * ${k.toFixed(2)};`); }; return mat; };
+
+// tree: 한가운데를 큰 트리 자리로 비우고, 표지판과 모모를 그 앞으로 옮겨요. 릴스는 tree 없이 써요
+export const TREE_R = 7;
+export function createVillage({ tree: festive = false } = {}) {
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0x24345c, 45, 125);
+  const vertexMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
+  const add = (geo, mat = vertexMat, cast = true) => {
+    const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = true; scene.add(m); return m;
+  };
+
+  // 하늘
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(240, 32, 20), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { s: { value: 0 }, n: { value: 0 }, g: { value: new THREE.Vector2(0, -1) } },
+    vertexShader: "varying vec3 d; void main(){ d=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
+    fragmentShader: `uniform float s, n; uniform vec2 g; varying vec3 d;
+      void main(){ vec3 v=normalize(d); float h=clamp(v.y*1.6+.08,0.,1.); float east=pow(clamp(${festive ? "dot(v.xz,g)" : "-v.z"}*.5+.5,0.,1.),3.);
+        vec3 night=mix(${festive ? "vec3(.045,.04,.13),vec3(.006,.008,.045)" : "vec3(.11,.17,.36),vec3(.018,.035,.12)"},h);
+        night+=vec3(.42,.2,.16)*east*pow(1.-h,5.)*.55;
+        vec3 day=mix(vec3(1.,.66,.42),vec3(.36,.58,.86),smoothstep(0.,.55,h));
+        day=mix(day,vec3(.72,.8,.93),(1.-east)*.55);
+        vec3 noon=mix(vec3(.72,.85,.97),vec3(.2,.46,.86),smoothstep(0.,.6,h));
+        gl_FragColor=vec4(${festive ? "mix(mix(night,day,s),noon,n)" : "mix(night,day,s)"},1.);
+        #include <colorspace_fragment>
+      }`,
+  }));
+  scene.add(sky);
+
+  const starPos = new Float32Array(700 * 3);
+  for (let i = 0; i < 700; i++) {
+    const a = rand(i) * Math.PI * 2, y = 0.12 + rand(i + 900) * 0.88, r = Math.sqrt(1 - y * y);
+    starPos.set([Math.cos(a) * r * 220, y * 220, Math.sin(a) * r * 220], i * 3);
+  }
+  const stars = new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(starPos, 3)),
+    new THREE.PointsMaterial({ color: 0xffffff, size: 1.7, sizeAttenuation: false, transparent: true, fog: false }));
+  scene.add(stars);
+
+  const glow = glowTexture();
+  const sun = new THREE.Mesh(new THREE.CircleGeometry(9, 48), new THREE.MeshBasicMaterial({ color: 0xfff1c9, fog: false }));
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: 0xffb36b, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
+  halo.scale.setScalar(95); scene.add(sun, halo);
+
+  // 빛
+  const hemi = new THREE.HemisphereLight(0x9db8ff, 0x3a4468, 1.5);
+  const key = new THREE.DirectionalLight(0xbdd0ff, 1.6);
+  key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.05;
+  Object.assign(key.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 1, far: 150 });
+  scene.add(hemi, key, key.target);
+
+  // 눈밭
+  const g = new THREE.PlaneGeometry(260, 260, 160, 160).rotateX(-Math.PI / 2);
+  for (let i = 0, p = g.attributes.position; i < p.count; i++) p.setY(i, heightAt(p.getX(i), p.getZ(i)));
+  g.computeVertexNormals();
+  const ground = add(g, new THREE.MeshStandardMaterial({ color: 0xe9f0ff, roughness: 0.95 }), false);
+
+  // 산: 해가 뜨는 쪽(-z)은 가운데를 비워요
+  const peaks = [];
+  for (let i = 0; i < 26; i++) {
+    const a = (i / 26) * Math.PI * 2, r = 92 + rand(i + 40) * 22;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (z < 0 && Math.abs(x) < 24) continue;
+    const h = 16 + rand(i + 70) * 20;
+    if (festive && z > 0 && Math.abs(x) < 24) continue; // 해가 지는 쪽은 비워요
+    peaks.push(part(new THREE.ConeGeometry(h * 0.95, h, 7), 0xb9c8ea, [x, h / 2 - 3, z], [0, rand(i) * 3, 0]));
+  }
+  add(THREE.mergeGeometries(peaks), new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 }), false);
+
+  // 집: 광장에서 가까운 순서로 불이 켜져요
+  const houses = [];
+  for (const [r, n, off] of [[14, 9, 0.35], [22, 14, 0.1], [30, 19, 0.2]]) for (let k = 0; k < n; k++) {
+    const a = ((k + off) / n) * Math.PI * 2, rr = r + (rand(k + r) - 0.5) * 2.2;
+    const x = Math.cos(a) * rr, z = Math.sin(a) * rr;
+    if (Math.abs(x) < 6 || Math.hypot(x - HILL.x, z - HILL.z) < HILL.r + 1) continue;
+    const i = houses.length;
+    houses.push({ i, x, z, y: heightAt(x, z), rot: Math.atan2(-x, -z) + (rand(i + 5) - 0.5) * 0.5, s: 0.95 + rand(i + 9) * 0.3 });
+  }
+  add(THREE.mergeGeometries(houses.map(houseParts)));
+  const at = (h, x, z) => { // 집 앞을 기준으로 한 자리
+    const c = Math.cos(h.rot), s = Math.sin(h.rot);
+    return { x: h.x + (x * c + z * s) * h.s, z: h.z + (-x * s + z * c) * h.s };
+  };
+  const windows = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 0.88), new THREE.MeshBasicMaterial({ color: 0xffffff }), houses.length);
+  const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(7, 7).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ map: glow, color: 0xff9d45, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }), houses.length);
+  // 문짝은 경첩이 x=0이고, 문 뒤 안쪽은 불이 켜지면 밝아요
+  const doors = new THREE.InstancedMesh(THREE.mergeGeometries([
+    part(new THREE.BoxGeometry(0.95, 1.65, 0.1), 0x5a3a2a, [0.475, 0.82, 0]), part(new THREE.SphereGeometry(0.06, 8, 6), 0xe8c777, [0.8, 0.8, 0.08]),
+  ]), vertexMat, houses.length);
+  const rooms = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.93, 1.63), new THREE.MeshBasicMaterial({ color: 0xffffff }), houses.length);
+  doors.castShadow = doors.receiveShadow = true;
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), C = new THREE.Color();
+  for (const h of houses) {
+    const w = at(h, -0.75, 1.67), l = at(h, -0.2, 3.3);
+    windows.setMatrixAt(h.i, M.compose(V.set(w.x, h.y + 1.3 * h.s, w.z), Q.setFromAxisAngle(UP, h.rot), S.setScalar(h.s)));
+    pools.setMatrixAt(h.i, M.compose(V.set(l.x, heightAt(l.x, l.z) + 0.14, l.z), Q.identity(), S.setScalar(1)));
+    const r = at(h, 0.75, 1.615);
+    rooms.setMatrixAt(h.i, M.compose(V.set(r.x, h.y + 0.82 * h.s, r.z), Q.setFromAxisAngle(UP, h.rot), S.setScalar(h.s)));
+    h.door = at(h, 0.75, 1.9);
+    setDoor(h.i, 0);
+  }
+  scene.add(windows, pools, doors, rooms);
+  // 0 = 닫힘, 1 = 활짝
+  function setDoor(i, open) {
+    const h = houses[i], p = at(h, 0.275, 1.68);
+    doors.setMatrixAt(i, M.compose(V.set(p.x, h.y, p.z), Q.setFromAxisAngle(UP, h.rot - Math.min(1, Math.max(0, open)) * 1.9), S.setScalar(h.s)));
+    doors.instanceMatrix.needsUpdate = true;
+  }
+
+  // 나무
+  const trees = [];
+  for (let i = 0; trees.length < 90 && i < 600; i++) {
+    const a = rand(i + 200) * Math.PI * 2, r = 17 + rand(i + 800) * 44, x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (Math.abs(x) < 9 && z < 14 || Math.abs(x) < 5 || Math.hypot(x - HILL.x, z - HILL.z) < 15) continue;
+    if (houses.some((h) => Math.hypot(h.x - x, h.z - z) < 4.2) || trees.some((t) => Math.hypot(t.x - x, t.z - z) < 2.4)) continue;
+    trees.push({ x, z, s: 0.8 + rand(i) * 0.8 });
+  }
+  const tree = THREE.mergeGeometries([
+    part(new THREE.CylinderGeometry(0.2, 0.26, 0.9, 7), 0x5b4034, [0, 0.4, 0]),
+    ...[[1.45, 1.9, 1.5], [1.15, 1.6, 2.6], [0.8, 1.4, 3.6]].flatMap(([r, h, y]) => [
+      part(new THREE.ConeGeometry(r, h, 9), 0x3d6b5a, [0, y, 0]), part(new THREE.ConeGeometry(r * 0.78, h * 0.72, 9), 0xeef4ff, [0, y + h * 0.17, 0])]),
+  ]);
+  const treeMesh = new THREE.InstancedMesh(tree, vertexMat, trees.length);
+  trees.forEach((t, i) => treeMesh.setMatrixAt(i, M.compose(V.set(t.x, heightAt(t.x, t.z), t.z), Q.setFromAxisAngle(UP, i), S.setScalar(t.s))));
+  treeMesh.castShadow = treeMesh.receiveShadow = true; scene.add(treeMesh);
+
+  // 언덕 위 빈 의자
+  const chairs = [];
+  for (let r = 0; r < CHAIR_ROWS; r++) for (let c = 0; c < CHAIR_COLS; c++) {
+    const x = (c - (CHAIR_COLS - 1) / 2) * 1.6, z = HILL.z - 2.4 + r * 1.9;
+    chairs.push({ x, z, y: heightAt(x, z) });
+  }
+  const chair = THREE.mergeGeometries([
+    part(new THREE.BoxGeometry(0.95, 0.12, 0.85), 0xb98355, [0, 0.5, 0]),
+    part(new THREE.BoxGeometry(0.95, 0.75, 0.1), 0xb98355, [0, 0.92, 0.4]),
+    ...[-0.38, 0.38].flatMap((x) => [-0.32, 0.36].map((z) => part(new THREE.BoxGeometry(0.1, 0.5, 0.1), 0x8a5a3c, [x, 0.25, z]))),
+  ]);
+  const chairMesh = new THREE.InstancedMesh(chair, vertexMat, chairs.length);
+  // 놓인 의자 수. 2.5면 세 번째 의자가 내려오는 중이에요
+  function setChairs(n) {
+    chairs.forEach((c, i) => {
+      const k = smooth(0, 1, n - i);
+      chairMesh.setMatrixAt(i, M.compose(V.set(c.x, c.y + (1 - k) * 0.9, c.z), Q.identity(), S.setScalar(Math.max(0.0001, Math.min(1, k * 2)))));
+    });
+    chairMesh.instanceMatrix.needsUpdate = true;
+  }
+  setChairs(chairs.length);
+  chairMesh.castShadow = chairMesh.receiveShadow = true; scene.add(chairMesh);
+
+  // 표지판
+  const sign = festive ? { x: 3.4, z: 9.4 } : { x: 2.7, z: -1.4 };
+  add(THREE.mergeGeometries([
+    part(new THREE.BoxGeometry(0.2, 2.2, 0.2), 0x6b4632, [sign.x - 1.1, 1, sign.z - 0.15]), part(new THREE.BoxGeometry(0.2, 2.2, 0.2), 0x6b4632, [sign.x + 1.1, 1, sign.z - 0.15]),
+    part(new THREE.BoxGeometry(3, 1.5, 0.18), 0xa8744a, [sign.x, 2, sign.z]), part(new THREE.BoxGeometry(3.2, 0.2, 0.36), 0xf3f7ff, [sign.x, 2.82, sign.z]),
+  ]));
+  const board = document.createElement("canvas"); board.width = 560; board.height = 270;
+  const boardTex = new THREE.CanvasTexture(board); boardTex.colorSpace = THREE.SRGBColorSpace; boardTex.anisotropy = 4;
+  const boardFace = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.35), new THREE.MeshBasicMaterial({ map: boardTex, transparent: true }));
+  boardFace.position.set(sign.x, 2, sign.z + 0.1); scene.add(boardFace);
+
+  // 이장 모모와 주민
+  const momo = add(catGeometry(MOMO));
+  const momoEars = [-1, 1].map((s) => { // 귀 밑동을 축으로 움직여요
+    const e = new THREE.Mesh(part(new THREE.ConeGeometry(0.24, 0.5, 14), MOMO.fur, [0, 0.25, 0], [0, 0, 0], [1, 1, 0.7]), vertexMat);
+    e.position.set(s * 0.277, 1.524, 0); e.castShadow = true; momo.add(e); return e;
+  });
+  if (festive) { const hat = new THREE.Mesh(THREE.mergeGeometries(HAT()), vertexMat); hat.castShadow = true; momo.add(hat); }
+  const momoChair = new THREE.Mesh(chair, vertexMat);
+  momoChair.position.set(0, 0.35, 0.85); momoChair.scale.setScalar(0.85); momoChair.castShadow = true; momo.add(momoChair);
+  let momoPose = null; // 릴스에서만 정해요. null이면 스스로 서 있어요
+  const residents = Object.fromEntries(COAT_IDS.map((id) => [id, null]));
+  const coatGeo = Object.fromEntries(COAT_IDS.map((id, i) => [id, !festive ? catGeometry(COATS[id]) : THREE.mergeGeometries([catGeometry(COATS[id]), ...(i % 2 ? HAT() : SCARF(SCARVES[i / 2]))])]));
+  let guests = []; // 초대 고양이. 주민 수에는 세지 않아요
+  let cats = [], count = 0, sunrise = 0, gathered = false;
+
+  const obstacles = [...houses.map((h) => ({ x: h.x, z: h.z, r: 2.75 * h.s })), ...trees.map((t) => ({ x: t.x, z: t.z, r: 0.6 * t.s })), { x: sign.x, z: sign.z, r: 1.5 }];
+  if (festive) obstacles.push({ x: 0, z: 0, r: TREE_R }, { x: 0.4, z: 9.6, r: 0.7 });
+  const free = (x, z, pad) => obstacles.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + pad);
+
+  function plazaSpots(n) {
+    // shortcut: 5천 마리쯤부터는 고양이가 겹쳐 보여요. 그만큼 늘면 마을을 넓히기
+    for (let gap = 1.35; ; gap *= 0.85) {
+      const out = [];
+      for (let k = 0; out.length < n; k++) {
+        const r = 4 + gap * Math.sqrt(k), a = k * GOLDEN;
+        if (r > WORLD_R - 2) break;
+        const x = Math.cos(a) * r, z = Math.sin(a) * r;
+        const inTheWay = (Math.abs(x) < 1.6 && z > 3 && z < 13) || Math.hypot(x - HILL.x, z - HILL.z) < 9;
+        if (!inTheWay && free(x, z, 0.75)) out.push({ x, z, rot: Math.atan2(-x, -z) + (rand(k + 3) - 0.5) * 1.6, y: 0 });
+      }
+      if (out.length === n) return out;
+    }
+  }
+  function hillSpots(n) {
+    const out = chairs.slice(0, n).map((c) => ({ x: c.x, z: c.z, rot: Math.PI, y: 0.52 }));
+    for (let gap = 1.45; out.length < n; gap *= 0.85) {
+      out.length = Math.min(n, chairs.length);
+      for (let row = 0; out.length < n; row++) {
+        const z = HILL.z + 5.6 + row * gap, cols = 11 + row;
+        if (z > WORLD_R - 4) break;
+        for (let c = 0; c < cols && out.length < n; c++) {
+          const x = (c - (cols - 1) / 2) * gap;
+          if (Math.hypot(x, z) < WORLD_R && Math.hypot(x, z) > 2 && free(x, z, 0.7)) out.push({ x, z, rot: Math.PI, y: 0 });
+        }
+      }
+    }
+    return out;
+  }
+
+  function layout() {
+    const spots = (gathered ? hillSpots : plazaSpots)(count + guests.length);
+    guests.forEach((g, i) => Object.assign(g, spots[count + i]));
+    cats = spots.slice(0, count).map((p, i) => ({ ...p, coat: COAT_IDS[(i * 3 + Math.floor(rand(i) * 2)) % COAT_IDS.length], from: houses[i % houses.length].door, arrive: cats[i]?.arrive ?? -99, seed: rand(i + 50) }));
+    for (const id of COAT_IDS) {
+      const list = cats.filter((c) => c.coat === id);
+      if (residents[id]) { scene.remove(residents[id]); residents[id].dispose(); residents[id] = null; }
+      if (!list.length) continue;
+      const m = residents[id] = new THREE.InstancedMesh(coatGeo[id], vertexMat, list.length);
+      m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.userData.list = list; scene.add(m);
+    }
+  }
+  // 초대 고양이의 머리 위 이름표
+  function nameTag(name) {
+    const cv = document.createElement("canvas"), tex = new THREE.CanvasTexture(cv), tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false }));
+    const g = cv.getContext("2d"), font = '52px "Do Hyeon", sans-serif';
+    tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; cv.width = 640; cv.height = 80;
+    const draw = () => {
+      g.clearRect(0, 0, 640, 80); g.font = font; const w = Math.min(600, g.measureText(name).width) + 44;
+      g.fillStyle = "rgba(20,19,58,.86)"; g.beginPath(); g.roundRect(320 - w / 2, 4, w, 72, 36); g.fill();
+      g.fillStyle = "#fff6e4"; g.textAlign = "center"; g.fillText(name, 320, 59, 600); tex.needsUpdate = true;
+    };
+    draw(); document.fonts?.load(font, name).then(draw).catch(() => {});
+    tag.scale.set(3.6, 0.45, 1); tag.position.y = 2.35; return tag;
+  }
+  function setGuests(list) {
+    for (const g of guests) { scene.remove(g.mesh); g.mesh.geometry.dispose(); g.tag.material.map.dispose(); g.tag.material.dispose(); }
+    guests = list.map(({ name, look }, i) => {
+      const cat = catGeometry(look), mesh = add(festive ? THREE.mergeGeometries([cat, ...SCARF(SCARVES[i % 4])]) : cat), tag = nameTag(name);
+      mesh.matrixAutoUpdate = false; mesh.add(tag); return { name, mesh, tag, seed: rand(i + 700), taken: false };
+    });
+    layout();
+  }
+  function drawBoard() {
+    const x = board.getContext("2d"); x.clearRect(0, 0, 560, 270);
+    x.textAlign = "center"; x.fillStyle = "#fff6e4";
+    x.font = '62px "Do Hyeon", sans-serif'; x.fillText("고양이 마을", 280, 98);
+    x.font = '96px "Do Hyeon", sans-serif'; x.fillText(`주민 ${count.toLocaleString("ko-KR")}`, 280, 212, 520);
+    boardTex.needsUpdate = true;
+  }
+  // 켤 집 번호. null이면 주민 수만큼 가까운 집부터 켜요
+  function lightWindows(list = null) {
+    houses.forEach((h) => {
+      const on = list ? list.includes(h.i) : h.i < count;
+      rooms.setColorAt(h.i, C.set(on ? 0xffb14e : 0x10172c));
+      windows.setColorAt(h.i, C.set(on ? 0xffc065 : 0x1b2440));
+      pools.setColorAt(h.i, C.set(on ? 0xffffff : 0x000000));
+    });
+    windows.instanceColor.needsUpdate = pools.instanceColor.needsUpdate = rooms.instanceColor.needsUpdate = true;
+  }
+
+  // 주민 수를 바꿔요. t를 주면 새 주민은 그때 집에서 걸어 나와요.
+  function setCount(n, t = null) {
+    if (!Number.isInteger(n) || n < 0) throw new Error(`주민 수가 이상해요: ${n}`);
+    const old = count; count = n; layout();
+    if (t !== null) for (let i = old; i < n; i++) cats[i].arrive = t + Math.min(6, (i - old) * 0.35);
+    drawBoard(); lightWindows();
+  }
+
+  // 0 = 밤, 1 = 해가 다 뜬 아침
+  function setSunrise(v, gather = v > 0) {
+    sunrise = Math.min(1, Math.max(0, v));
+    if (gather !== gathered) { gathered = gather; layout(); }
+    const e = smooth(0, 1, sunrise);
+    sky.material.uniforms.s.value = e;
+    stars.material.opacity = 1 - smooth(0, 0.5, sunrise);
+    sun.position.set(0, -16 + sunrise * 36, -170); sun.visible = sunrise > 0;
+    halo.position.set(0, sun.position.y, -190); halo.material.opacity = smooth(0, 0.35, sunrise) * 0.9;
+    hemi.color.set(0x9db8ff).lerp(C.set(0xffe6d0), e); hemi.groundColor.set(0x3a4468).lerp(C.set(0xb9a8b8), e); hemi.intensity = 1.5 + e * 0.5;
+    key.color.set(0xbdd0ff).lerp(C.set(0xffc58f), e); key.intensity = 1.6 + e * 1.2;
+    key.position.set(-28 * (1 - e), 48 - e * 22, 30 - e * 85);
+    scene.fog.color.set(0x24345c).lerp(C.set(0xe9b99a), e);
+    pools.material.opacity = 0.55 * (1 - e);
+  }
+
+  // 진짜 해의 자리로 하늘을 바꿔요. alt는 해의 높이(도), turn은 해돋이 0(-z), 해넘이 π(+z)
+  const dir = new THREE.Vector3(), WHITE = new THREE.Color(0xffffff);
+  function setSun({ alt, turn }, gather = false) {
+    setSunrise((alt + 7) / 16, gather);
+    const e = smooth(0, 1, sunrise), n = smooth(5, 20, alt), a = (alt * Math.PI) / 180;
+    // 밤은 남보라색으로 어둡게 해서 등불이 돋보이게
+    const d = 1 - e; hemi.color.lerp(C.set(0x8a86e8), d * 0.7); hemi.groundColor.lerp(C.set(0x2c2a5c), d); hemi.intensity -= d * 0.72;
+    key.color.lerp(C.set(0xa9a4ff), d); key.intensity -= d * 0.75; scene.fog.color.lerp(C.set(0x1d1f4a), d);
+    dir.set(Math.sin(turn) * Math.cos(a), Math.sin(a), -Math.cos(turn) * Math.cos(a));
+    sky.material.uniforms.n.value = n; sky.material.uniforms.g.value.set(Math.sin(turn), -Math.cos(turn));
+    sun.position.copy(dir).multiplyScalar(175); sun.lookAt(0, 0, 0); sun.visible = alt > -5;
+    halo.position.copy(dir).multiplyScalar(195); halo.material.opacity *= 1 - n * 0.55;
+    key.position.set(-28, 48, 30).lerp(V.set(dir.x * 75, Math.max(16, dir.y * 75), dir.z * 75), e);
+    key.color.lerp(WHITE, n * 0.8);
+    hemi.color.lerp(C.set(0xdcebff), n); hemi.groundColor.lerp(C.set(0xc4cfe4), n);
+    scene.fog.color.lerp(C.set(0xbfd6f0), n);
+  }
+
+  // 눈
+  const SNOW = 900, snowBase = new Float32Array(SNOW * 3).map((_, i) => rand(i + 5000));
+  const snowGeo = new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(SNOW * 3), 3));
+  const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ map: glow, color: 0xffffff, size: 0.32, transparent: true, depthWrite: false, opacity: 0.9 }));
+  snow.frustumCulled = false; scene.add(snow);
+
+  function pose(t, seed, moving) {
+    const hop = moving ? Math.abs(Math.sin(t * 9 + seed)) : 0, breathe = Math.sin(t * 2.2 + seed * 20) * 0.018;
+    return { lift: hop * 0.22, sx: 1 - hop * 0.04 - breathe, sy: 1 + hop * 0.06 + breathe, lean: moving ? Math.sin(t * 9 + seed) * 0.07 : 0 };
+  }
+  const E = new THREE.Euler();
+  function catMatrix(out, x, z, rot, t, seed, moving, extraY = 0) {
+    const p = pose(t, seed, moving);
+    return out.compose(V.set(x, heightAt(x, z) + p.lift + extraY, z), Q.setFromEuler(E.set(0, rot, p.lean)), S.set(p.sx, p.sy, p.sx));
+  }
+
+  function update(t, center = { x: 0, z: 0 }) {
+    momo.matrixAutoUpdate = false;
+    const m = momoPose ?? (gathered ? { x: 0, z: HILL.z - 4.6, rot: Math.PI } : { x: festive ? 0.4 : -0.4, z: festive ? 9.6 : -1, rot: 0.1 + Math.sin(t * 0.5) * 0.25 });
+    const { walk = false, sit = false, bow = 0, ears = 0, carry = false } = m;
+    catMatrix(momo.matrix, m.x, m.z, m.rot, t, 0.3, walk, sit ? 0.52 : 0); momo.matrix.multiply(M.makeRotationX(bow * 0.45)); momo.matrix.scale(S.setScalar(1.18)); momo.userData.at = m;
+    momoEars.forEach((e, i) => { const s = i ? 1 : -1; e.rotation.z = s * (-0.34 + ears * 0.26); e.scale.set(1, 1 + ears * 0.28, 1); });
+    momoChair.visible = carry;
+    for (const id of COAT_IDS) {
+      const mesh = residents[id]; if (!mesh) continue;
+      mesh.userData.list.forEach((c, i) => {
+        const k = Math.min(1, (t - c.arrive) / 2.6);
+        let x = c.x, z = c.z, rot = c.rot, moving = false;
+        if (k < 1) {
+          const f = Math.max(0, k); x = c.from.x + (c.x - c.from.x) * f; z = c.from.z + (c.z - c.from.z) * f;
+          rot = Math.atan2(c.x - c.from.x, c.z - c.from.z); moving = f > 0;
+        } else if (!gathered && c.seed < 0.35) { // 몇 마리는 제자리 근처를 맴돌아요
+          const w = t * 0.7 + c.seed * 40; x += Math.sin(w) * 0.4; z += Math.cos(w) * 0.4; rot = w + Math.PI / 2; moving = true;
+        } else if (!gathered) rot += Math.sin(t * 0.6 + c.seed * 30) * 0.35;
+        catMatrix(M, x, z, rot, t, c.seed * 6, moving, k < 1 ? 0 : c.y);
+        if (k < 1) M.scale(S.setScalar(Math.max(0.0001, smooth(0, 0.15, k)))); // 문에서 쏙 나와요
+        c.now = { x, z }; mesh.setMatrixAt(i, M);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+    for (const g of guests) if (!g.taken) {
+      catMatrix(g.mesh.matrix, g.x, g.z, g.rot + (gathered ? 0 : Math.sin(t * 0.6 + g.seed * 30) * 0.35), t, g.seed * 6, false, g.y); g.now = { x: g.x, z: g.z };
+    }
+    const a = snowGeo.attributes.position;
+    for (let i = 0; i < SNOW; i++) {
+      const sp = 1.1 + snowBase[i * 3] * 1.1;
+      a.setXYZ(i, center.x + (snowBase[i * 3] - 0.5) * 60 + Math.sin(t * 0.6 + i) * 0.7, 24 - ((snowBase[i * 3 + 1] * 24 + t * sp) % 24), center.z + (snowBase[i * 3 + 2] - 0.5) * 60);
+    }
+    a.needsUpdate = true;
+  }
+
+  setSunrise(0); setCount(0); update(0);
+  document.fonts?.load('62px "Do Hyeon"', "고양이마을주민0").then(drawBoard).catch(() => {});
+
+  return {
+    setDoor, setChairs, lightWindows, setMomo: (p) => { momoPose = p; }, houses,
+    setSun, scene, ground, chairs, sign, obstacles, momo, setCount, setSunrise, update, catMatrix,
+    snow, catMesh: (id) => { const m = add(coatGeo[id]); m.matrixAutoUpdate = false; return m; },
+    setGuests, takeGuest: (i) => { guests[i].taken = true; guests[i].now = null; return guests[i].mesh; }, get guests() { return guests; },
+    get cats() { return cats; }, get count() { return count; }, get sunrise() { return sunrise; }, get gathered() { return gathered; },
+  };
+}
