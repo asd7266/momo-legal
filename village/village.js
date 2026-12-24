@@ -15,7 +15,10 @@ const COAT_IDS = Object.keys(COATS);
 export const MOMO = { fur: 0x6b6e73, mark: 0xfbfaf8, kind: "stripe", sash: true, ears: false };
 
 const HILL = { x: 0, z: -34, r: 18, h: 6 };
-export const WORLD_R = 46;
+const BASE_R = 46, GROW_AT = [50, 100, 200, 400]; // 주민이 이 수가 될 때마다 바깥에 집이 한 바퀴 늘어요
+// shortcut: 400마리 뒤로는 더 넓어지지 않아요. 주민이 천 마리에 가까워지면 GROW_AT에 숫자를 더하기
+export const worldFor = (residents) => { const n = GROW_AT.filter((g) => residents >= g).length; return n ? BASE_R + 2 + n * 8 : BASE_R; };
+export let WORLD_R = BASE_R; // 마을을 만들 때 주민 수로 정해요
 const CHAIR_ROWS = 4, CHAIR_COLS = 10;
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 
@@ -183,7 +186,7 @@ export const selfLit = (mat, k) => { mat.onBeforeCompile = (s) => { s.fragmentSh
 export const TREE_R = 7;
 
 // 산책: 막히지 않는 곧은 길을 골라 걷고, 닿으면 바로 다음 길을 골라요. 이미 안에 들어와 있는 자리는 막힌 것으로 치지 않아요
-const PAD = 0.55, ROAM_R = WORLD_R - 3, TREE_WALK_R = 15, SPOT_WALK_R = 4.5; // 이름표 단 고양이는 트리 둘레에서, spot이 있으면 그 자리 근처에서만 걸어요
+const PAD = 0.55, roamR = () => WORLD_R - 3, TREE_WALK_R = 15, SPOT_WALK_R = 4.5; // 이름표 단 고양이는 트리 둘레에서, spot이 있으면 그 자리 근처에서만 걸어요
 export const pathClear = (a, b, blocks) => blocks.every((o) => {
   const dx = b.x - a.x, dz = b.z - a.z, k = Math.min(1, Math.max(0, ((o.x - a.x) * dx + (o.z - a.z) * dz) / (dx * dx + dz * dz || 1)));
   return Math.hypot(a.x + dx * k - o.x, a.z + dz * k - o.z) > o.r + PAD || Math.hypot(a.x - o.x, a.z - o.z) < o.r + PAD;
@@ -196,7 +199,7 @@ export function strollByTree(c, dt, blocks, cats) {
   }
   return roam(c, dt, [...blocks, ...others], c.spot ? SPOT_WALK_R : TREE_WALK_R, c.spot);
 }
-export function roam(c, dt, blocks, reach = ROAM_R, [hx, hz] = [0, 0]) {
+export function roam(c, dt, blocks, reach = roamR(), [hx, hz] = [0, 0]) {
   for (let i = 0; !c.goal && i < 12; i++) {
     const a = Math.random() * Math.PI * 2, d = 1.5 + Math.random() * Math.min(18, reach * 1.2), to = { x: c.x + Math.sin(a) * d, z: c.z + Math.cos(a) * d };
     if (Math.hypot(to.x - hx, to.z - hz) < reach && blocks.every((o) => Math.hypot(to.x - o.x, to.z - o.z) > o.r + PAD) && pathClear(c, to, blocks)) c.goal = to;
@@ -208,10 +211,11 @@ export function roam(c, dt, blocks, reach = ROAM_R, [hx, hz] = [0, 0]) {
   c.rot += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 5);
   return true;
 }
-export function createVillage({ tree: festive = false, places = [] } = {}) {
+export function createVillage({ tree: festive = false, places = [], residents: people = 0 } = {}) {
+  WORLD_R = worldFor(people); const wide = WORLD_R / BASE_R; // 1이면 처음 크기
   for (const p of places) if (p.r) flats.push({ ...p, y: landAt(p.x, p.z) });
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0x24345c, 45, 125);
+  scene.fog = new THREE.Fog(0x24345c, 45, 125 * wide);
   const vertexMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
   const add = (geo, mat = vertexMat, cast = true) => {
     const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = true; scene.add(m); return m;
@@ -252,7 +256,7 @@ export function createVillage({ tree: festive = false, places = [] } = {}) {
   const hemi = new THREE.HemisphereLight(0x9db8ff, 0x3a4468, 1.5);
   const key = new THREE.DirectionalLight(0xbdd0ff, 1.6);
   key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.05;
-  Object.assign(key.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 1, far: 150 });
+  Object.assign(key.shadow.camera, { left: -WORLD_R - 2, right: WORLD_R + 2, top: WORLD_R + 2, bottom: -WORLD_R - 2, near: 1, far: 150 * wide });
   scene.add(hemi, key, key.target);
 
   // 눈밭
@@ -264,7 +268,7 @@ export function createVillage({ tree: festive = false, places = [] } = {}) {
   // 산: 해가 뜨는 쪽(-z)은 가운데를 비워요
   const peaks = [];
   for (let i = 0; i < 26; i++) {
-    const a = (i / 26) * Math.PI * 2, r = 92 + rand(i + 40) * 22;
+    const a = (i / 26) * Math.PI * 2, r = (92 + rand(i + 40) * 22) * wide;
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (z < 0 && Math.abs(x) < 24) continue;
     const h = 16 + rand(i + 70) * 20;
@@ -275,10 +279,13 @@ export function createVillage({ tree: festive = false, places = [] } = {}) {
 
   // 집: 광장에서 가까운 순서로 불이 켜져요
   const houses = [];
-  for (const [r, n, off] of [[14, 9, 0.35], [22, 14, 0.1], [30, 19, 0.2]]) for (let k = 0; k < n; k++) {
+  const rings = [[14, 9, 0.35], [22, 14, 0.1], [30, 19, 0.2]];
+  for (let r = 51; r < WORLD_R; r += 8) rings.push([r, Math.round(r / 2), rand(r)]);
+  for (const [r, n, off] of rings) for (let k = 0; k < n; k++) {
     const a = ((k + off) / n) * Math.PI * 2, rr = r + (rand(k + r) - 0.5) * 2.2;
     const x = Math.cos(a) * rr, z = Math.sin(a) * rr;
     if (Math.abs(x) < 6 || Math.hypot(x - HILL.x, z - HILL.z) < HILL.r + 1) continue;
+    if (r > 50 && z < -30 && Math.abs(x) < 26) continue; // 해 뜨는 쪽 언덕 너머는 비워요
     const i = houses.length;
     houses.push({ i, x, z, y: heightAt(x, z), rot: Math.atan2(-x, -z) + (rand(i + 5) - 0.5) * 0.5, s: 0.95 + rand(i + 9) * 0.3 });
   }
@@ -321,6 +328,12 @@ export function createVillage({ tree: festive = false, places = [] } = {}) {
     if (Math.abs(x) < 9 && z < 14 || Math.abs(x) < 5 || Math.hypot(x - HILL.x, z - HILL.z) < 15) continue;
     if (houses.some((h) => Math.hypot(h.x - x, h.z - z) < 4.2) || trees.some((t) => Math.hypot(t.x - x, t.z - z) < 2.4)) continue;
     trees.push({ x, z, s: 0.8 + rand(i) * 0.8 });
+  }
+  for (let i = 0; wide > 1 && i < WORLD_R * 5; i++) { // 넓어진 만큼 바깥에 더 심어요
+    const a = rand(i + 6200) * Math.PI * 2, r = 46 + rand(i + 6800) * (WORLD_R - 30), x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (Math.abs(x) < 6 || z < -30 && Math.abs(x) < 18 || places.some((p) => p.r && Math.hypot(p.x - x, p.z - z) < p.r + 3)) continue;
+    if (houses.some((h) => Math.hypot(h.x - x, h.z - z) < 4.2) || trees.some((t) => Math.hypot(t.x - x, t.z - z) < 3.4)) continue;
+    trees.push({ x, z, s: 0.8 + rand(i + 6200) * 0.8 });
   }
   const tree = THREE.mergeGeometries([
     part(new THREE.CylinderGeometry(0.2, 0.26, 0.9, 7), 0x5b4034, [0, 0.4, 0]),
@@ -403,7 +416,7 @@ export function createVillage({ tree: festive = false, places = [] } = {}) {
   function roamSpots(n) {
     const out = [];
     for (let k = 0; out.length < n; k++) {
-      const a = rand(k + 3000) * Math.PI * 2, r = Math.sqrt(rand(k + 9000)) * ROAM_R, x = Math.cos(a) * r, z = Math.sin(a) * r;
+      const a = rand(k + 3000) * Math.PI * 2, r = Math.sqrt(rand(k + 9000)) * roamR(), x = Math.cos(a) * r, z = Math.sin(a) * r;
       if (Math.hypot(x - HILL.x, z - HILL.z) > 9.7 && free(x, z, 0.75)) out.push({ x, z, rot: rand(k) * Math.PI * 2, y: 0 });
     }
     return out;
@@ -528,7 +541,7 @@ export function createVillage({ tree: festive = false, places = [] } = {}) {
     sky.material.uniforms.n.value = n; sky.material.uniforms.g.value.set(Math.sin(turn), -Math.cos(turn));
     sun.position.copy(dir).multiplyScalar(175); sun.lookAt(0, 0, 0); sun.visible = alt > -5;
     halo.position.copy(dir).multiplyScalar(195); halo.material.opacity *= 1 - n * 0.55;
-    key.position.set(-28, 48, 30).lerp(V.set(dir.x * 75, Math.max(16, dir.y * 75), dir.z * 75), e);
+    key.position.set(-28, 48, 30).lerp(V.set(dir.x * 75, Math.max(16, dir.y * 75), dir.z * 75), e).multiplyScalar(wide);
     key.color.lerp(WHITE, n * 0.8);
     hemi.color.lerp(C.set(0xdcebff), n); hemi.groundColor.lerp(C.set(0xc4cfe4), n);
     scene.fog.color.lerp(C.set(0xbfd6f0), n);

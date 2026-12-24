@@ -26,7 +26,18 @@ try {
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
-const village = createVillage({ tree: !film, places: film ? [] : PLACES }); // 릴스는 트리 없는 마을 그대로
+// 주민 수. 마을 크기를 정하니 마을보다 먼저 읽고, 못 읽으면 처음 크기로 열어요
+const town = await (async () => {
+  if (q.has("count")) return { residents: Number(q.get("count")) };
+  try {
+    const r = await fetch("./village.json", { cache: "no-store", signal: AbortSignal.timeout(6000) });
+    if (!r.ok) throw new Error(r.status);
+    const d = await r.json();
+    if (!Number.isInteger(d.residents) || d.residents < 0) throw new Error(`주민 수가 이상해요: ${d.residents}`);
+    return d;
+  } catch (e) { console.error("주민 수를 못 읽었어요", e); return null; }
+})();
+const village = createVillage({ tree: !film, places: film ? [] : PLACES, residents: film ? 0 : town?.residents }); // 릴스는 트리 없는 마을 그대로
 const tree = film ? null : createTree(village.scene);
 const xmas = film ? null : createXmas(village);
 const cozy = film ? null : createCozy(village);
@@ -43,21 +54,15 @@ function resize() {
 }
 addEventListener("resize", resize); resize();
 
-// 주민 수
+// 주민 수 보여 주기
 let asOf = "";
-async function loadCount() {
-  if (q.has("count")) return village.setCount(Number(q.get("count")));
-  try {
-    const r = await fetch("./village.json", { cache: "no-store" });
-    if (!r.ok) throw new Error(r.status);
-    const d = await r.json();
-    const [, m, day] = d.asOf.split("-").map(Number);
-    village.setCount(d.residents); asOf = ` (${m}월 ${day}일 기준)`;
-    $("who").textContent = `주민 ${d.residents.toLocaleString("ko-KR")}마리${asOf}`;
-  } catch (e) {
-    console.error("주민 수를 못 읽었어요", e);
-    $("who").textContent = "주민 수를 불러오지 못했어요";
-  }
+function showTown() {
+  if (!town) { $("who").textContent = "주민 수를 불러오지 못했어요"; return; }
+  village.setCount(town.residents);
+  if (!town.asOf) return;
+  const [, m, day] = town.asOf.split("-").map(Number);
+  asOf = ` (${m}월 ${day}일 기준)`;
+  $("who").textContent = `주민 ${town.residents.toLocaleString("ko-KR")}마리${asOf}`;
 }
 
 // 댓글로 초대한 고양이. 주민 수(팔로워 수)와 따로 세요
@@ -399,7 +404,7 @@ function frame(ms) {
 }
 
 if (!film) countVisit();
-await loadCount();
+showTown();
 await loadGuests();
 if (!film) await refresh();
 if (local) Object.assign(window, { village, xmas, cozy, go, camera, renderer, me });
