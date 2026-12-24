@@ -239,6 +239,37 @@ function walkingMat() {
   return mat;
 }
 
+// 눈 위의 발자국. 발바닥 그림만큼 땅 색을 빼서 눌린 눈처럼 보이고, 시간이 지나면 눈에 덮여 옅어져요
+const PRINTS = 5000, PRINT_LIFE = 18; // shortcut: 5000개까지 남겨요. 걷는 고양이가 130마리를 넘으면 오래된 것부터 일찍 지워지니 늘리기
+export const printFade = (age) => 1 - smooth(PRINT_LIFE * 0.4, PRINT_LIFE, age);
+function createPrints(scene) {
+  const cv = document.createElement("canvas"), c = cv.getContext("2d"); cv.width = cv.height = 64;
+  c.fillRect(0, 0, 64, 64); c.fillStyle = "#fff"; c.filter = "blur(1px)";
+  for (const [x, y, w, h] of [[32, 42, 15, 12], [13, 26, 6, 8], [26, 15, 6, 8], [39, 15, 6, 8], [51, 26, 6, 8]]) { c.beginPath(); c.ellipse(x, y, w, h, 0, 0, Math.PI * 2); c.fill(); }
+  const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.34, 0.34).rotateX(-Math.PI / 2).rotateY(Math.PI), new THREE.MeshBasicMaterial({
+    map: new THREE.CanvasTexture(cv), blending: THREE.SubtractiveBlending, premultipliedAlpha: true, transparent: true, depthWrite: false, fog: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
+  }), PRINTS);
+  const born = new Float32Array(PRINTS), M = new THREE.Matrix4(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), C = new THREE.Color();
+  mesh.count = 0; mesh.frustumCulled = false; scene.add(mesh);
+  let next = 0, faded = 0;
+  const shade = (i, k) => mesh.setColorAt(i, C.setRGB(0.2 * k, 0.15 * k, 0.07 * k)); // 붉은빛을 더 빼서 푸른 그늘처럼
+  return {
+    add(x, z, rot, t) {
+      const e = 0.2, y = heightAt(x, z);
+      Y.set(heightAt(x - e, z) - heightAt(x + e, z), 2 * e, heightAt(x, z - e) - heightAt(x, z + e)).normalize(); // 비탈에 맞춰 눕혀요
+      X.set(Math.cos(rot), 0, -Math.sin(rot)); Z.crossVectors(X, Y).normalize(); X.crossVectors(Y, Z);
+      mesh.setMatrixAt(next, M.makeBasis(X, Y, Z).setPosition(x, y + 0.06, z)); shade(next, 1); born[next] = t;
+      mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
+      next = (next + 1) % PRINTS; mesh.count = Math.max(mesh.count, next || PRINTS);
+    },
+    fade(t) {
+      if (!mesh.count || t - faded < 0.25) return; faded = t;
+      for (let i = 0; i < mesh.count; i++) shade(i, printFade(t - born[i]));
+      mesh.instanceColor.needsUpdate = true;
+    },
+  };
+}
+
 // 산책: 막히지 않는 곧은 길을 골라 걷고, 닿으면 바로 다음 길을 골라요. 이미 안에 들어와 있는 자리는 막힌 것으로 치지 않아요
 const PAD = 0.55, roamR = () => WORLD_R - 3, TREE_WALK_R = 15, SPOT_WALK_R = 4.5; // 이름표 단 고양이는 트리 둘레에서, spot이 있으면 그 자리 근처에서만 걸어요
 export const pathClear = (a, b, blocks) => blocks.every((o) => {
@@ -610,13 +641,20 @@ export function createVillage({ tree: festive = false, places = [], residents: p
   const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ map: glow, color: 0xffffff, size: 0.32, transparent: true, depthWrite: false, opacity: 0.9 }));
   snow.frustumCulled = false; scene.add(snow);
 
+  const prints = festive && createPrints(scene), ice = places.find((p) => p.id === "pond");
+  function leavePrint(who, x, z, rot, t, phase) { // phase가 반 바퀴 돌 때마다 발 하나가 앞에 닿아요
+    const side = phase < Math.PI ? -1 : 1, was = who.foot; who.foot = side;
+    if (!was || was === side || (ice && Math.hypot(x - ice.x, z - ice.z) < ice.r)) return;
+    prints.add(x + Math.cos(rot) * side * 0.17 + Math.sin(rot) * STEP, z - Math.sin(rot) * side * 0.17 + Math.cos(rot) * STEP, rot, t);
+  }
   const gaitAt = (t, seed, moving) => (t * (moving === true ? RUN : moving) + seed) % (Math.PI * 2); // moving은 걸음 빠르기. true면 뛰어요
   function pose(t, seed, moving) {
     const hop = moving && !festive ? Math.abs(Math.sin(t * 9 + seed)) : 0, breathe = Math.sin(t * 2.2 + seed * 20) * 0.018;
     return { lift: hop * 0.22, sx: 1 - hop * 0.04 - breathe, sy: 1 + hop * 0.06 + breathe, lean: !moving ? 0 : festive ? Math.sin(gaitAt(t, seed, moving)) * 0.025 : Math.sin(t * 9 + seed) * 0.07 };
   }
   const E = new THREE.Euler(); M.gait = new THREE.Vector2();
-  function catMatrix(out, x, z, rot, t, seed, moving, extraY = 0) {
+  function catMatrix(out, x, z, rot, t, seed, moving, extraY = 0, who = out) { // who: 어느 발이 닿았는지 기억하는 고양이
+    if (prints) { if (moving && !extraY) leavePrint(who, x, z, rot, t, gaitAt(t, seed, moving)); else who.foot = 0; }
     const p = pose(t, seed, moving); out.gait?.set(moving ? gaitAt(t, seed, moving) : 0, moving ? 1 : 0);
     return out.compose(V.set(x, heightAt(x, z) + p.lift + extraY, z), Q.setFromEuler(E.set(0, rot, p.lean)), S.set(p.sx, p.sy, p.sx));
   }
@@ -643,7 +681,7 @@ export function createVillage({ tree: festive = false, places = [], residents: p
         } else if (!gathered && c.seed < 0.35) { // 몇 마리는 제자리 근처를 맴돌아요
           const w = t * 0.7 + c.seed * 40; x += Math.sin(w) * 0.4; z += Math.cos(w) * 0.4; rot = w + Math.PI / 2; moving = true;
         } else if (!gathered) rot += Math.sin(t * 0.6 + c.seed * 30) * 0.35;
-        catMatrix(M, x, z, rot, t, c.seed * 6, moving, k < 1 ? 0 : c.y);
+        catMatrix(M, x, z, rot, t, c.seed * 6, moving, k < 1 ? 0 : c.y, c);
         if (k < 1) M.scale(S.setScalar(Math.max(0.0001, smooth(0, 0.15, k)))); // 문에서 쏙 나와요
         c.now = { x, z }; mesh.setMatrixAt(i, M); mesh.geometry.attributes.gait?.setXY(i, M.gait.x, M.gait.y);
       });
@@ -653,6 +691,7 @@ export function createVillage({ tree: festive = false, places = [], residents: p
       const moving = g.walks && dt > 0 && strollByTree(g, dt, blocks, company) && stepRate(g.seed);
       catMatrix(g.mesh.matrix, g.x, g.z, g.rot + (gathered || g.walks ? 0 : Math.sin(t * 0.6 + g.seed * 30) * 0.35), t, g.seed * 6, moving, g.y); g.now = { x: g.x, z: g.z };
     }
+    if (prints) prints.fade(t);
     const a = snowGeo.attributes.position;
     for (let i = 0; i < SNOW; i++) {
       const sp = 1.1 + snowBase[i * 3] * 1.1;
