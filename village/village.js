@@ -67,7 +67,7 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
   const p = [
     part(ball(0.42), fur, [0, 0.48, 0], [0, 0, 0], [1, 1.1, 0.9]),
     part(ball(0.6, 26), fur, [0, 1.2, 0.02], [0, 0, 0], [1.06, 0.93, 0.93]),
-    part(new THREE.CapsuleGeometry(0.075, 0.45, 4, 8), tail, [0.12, 0.5, -0.5], [-0.7, 0, -0.35]),
+    ...(kind === "question" ? [] : [part(new THREE.CapsuleGeometry(0.075, 0.45, 4, 8), tail, [0.12, 0.5, -0.5], [-0.7, 0, -0.35])]),
     ...(fine ? [-1, 1].map((s) => part(new THREE.TorusGeometry(0.05, kind === "curry" ? 0.021 : 0.014, 6, 12, Math.PI * 0.85), kind === "curry" ? 0xe8980f : ink, [s * 0.049, 1.115, 0.578], [0.1, s * 0.08, Math.PI * (s < 0 ? 1.05 : 1.1)]))
       : [part(new THREE.TorusGeometry(0.1, 0.024, 6, 12, Math.PI * 0.8), ink, [0, 1.09, 0.565], [-0.12, 0, Math.PI * 1.1])]),
   ];
@@ -93,7 +93,7 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
   }
   const stripe = (x, len, w) => part(new THREE.TorusGeometry(0.575, w, 6, 12, len), mark, [x, 1.2, 0.02], [0, -Math.PI / 2, 0.75], [1, 0.97, 1]);
   if (kind === "stripe") p.push(part(new THREE.TorusGeometry(0.545, 0.07, 8, 18, 1.15), mark, [0, 1.2, 0.02], [0, -Math.PI / 2, 0.6], [1, 0.97, 1]));
-  if (kind === "tabby") p.push(stripe(0, 1.1, 0.035), stripe(-0.16, 1.0, 0.03), stripe(0.16, 1.0, 0.03));
+  if (kind === "tabby" || kind === "heart") p.push(stripe(0, 1.1, 0.035), stripe(-0.16, 1.0, 0.03), stripe(0.16, 1.0, 0.03));
   if (kind === "tiger") { // 볼, 등과 옆구리, 꼬리까지 감는 줄무늬
     const band = (r, len) => { // 끝으로 갈수록 가늘어지는 띠
       const g = new THREE.TorusGeometry(r, 0.042, 8, 24, len), v = g.attributes.position;
@@ -128,6 +128,14 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
     p.push(part(ball(kind ? 0.046 : 0.036, 12), kind === "curry" ? 0xe8980f : kind ? 0xe08a80 : 0x6b5558, [0, 1.17, 0.592], [0, 0, 0], [1.2, 0.75, 0.6])); // 코
     for (const s of [-1, 1]) p.push(part(new THREE.ConeGeometry(0.15, 0.34, 12), kind ? 0xf6c3b4 : 0x6b5558, [s * 0.35, 1.76, 0.085], [0, 0, s * -0.34], [1, 1, 0.7])); // 귀 안쪽
   }
+  if (kind === "heart") { // 배의 하얀 하트
+    const h = new THREE.Shape(); h.moveTo(0, -0.15); h.bezierCurveTo(-0.3, 0.05, -0.13, 0.22, 0, 0.09); h.bezierCurveTo(0.13, 0.22, 0.3, 0.05, 0, -0.15);
+    p.push(part(new THREE.ExtrudeGeometry(h, { depth: 0.05, bevelEnabled: false }), 0xffffff, [0, 0.52, 0.345], [-0.08, 0, 0], [1.15, 1.15, 1]));
+  }
+  if (kind === "question") for (const [pos, k] of [[[0, 0.58, 0.385], 0.85], [[0.74, 0.95, -0.3], 2.6]]) p.push( // 배와 꼬리가 물음표
+    part(new THREE.TorusGeometry(0.1, 0.03, 8, 20, Math.PI * 1.5).rotateZ(-Math.PI / 2).scale(k, k, k), mark, pos),
+    part(new THREE.CapsuleGeometry(0.03, 0.05, 4, 8).scale(k, k, k), mark, [pos[0], pos[1] - 0.13 * k, pos[2]]),
+    part(ball(0.038 * k, 12), mark, [pos[0], pos[1] - 0.245 * k, pos[2]]));
   if (kind === "tough") { // 치켜뜬 눈썹과 볼의 반창고. 꼬양이는 성격이 깡패예요
     for (const s of [-1, 1]) p.push(part(new THREE.CapsuleGeometry(0.03, 0.15, 4, 8), mark, [s * 0.21, 1.4, 0.515], [-0.25, s * 0.35, s * -1.2], [1, 1, 0.7]));
     for (const r of [0.8, -0.8]) p.push(part(new THREE.BoxGeometry(0.17, 0.055, 0.03), 0xf6dfb8, [0.41, 1.07, 0.435], [0.2, 0.75, r]));
