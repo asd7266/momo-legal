@@ -75,7 +75,7 @@ const rainbow = (geo, fur) => {
   }
   return geo;
 };
-export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true, tail = fur, eyes, camera, pack, punch, paws }) {
+export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true, tail = fur, eyes, camera, pack, punch, ushanka, churu, paws }) {
   const ball = (r, s = 20) => new THREE.SphereGeometry(r, s, Math.round(s * 0.7));
   const ear = (side) => (kind === "calico" || kind === "calicoNose" || kind === "caliby" ? (side < 0 ? 0xe3a167 : 0x4a4440) : kind === "curry" || kind === "ears" ? mark : kind === "persian" ? 0x6b4429 : (kind === "patch" || kind === "face") && side > 0 ? mark : fur);
   const paw = paws ?? (kind === "malinois" || kind === "milk" || kind === "persian" ? mark : fur);
@@ -87,7 +87,7 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
     ...(fine ? [-1, 1].map((s) => part(new THREE.TorusGeometry(0.05, kind === "curry" ? 0.021 : 0.014, 6, 12, Math.PI * 0.85), kind === "curry" ? 0xe8980f : ink, [s * 0.049, 1.115, 0.578], [0.1, s * 0.08, Math.PI * (s < 0 ? 1.05 : 1.1)]))
       : [part(new THREE.TorusGeometry(0.1, 0.024, 6, 12, Math.PI * 0.8), ink, [0, 1.09, 0.565], [-0.12, 0, Math.PI * 1.1])]),
   ];
-  if (ears) for (const s of [-1, 1]) p.push(part(new THREE.ConeGeometry(0.24, 0.5, 14), ear(s), [s * 0.36, 1.76, 0], [0, 0, s * -0.34], [1, 1, 0.7]));
+  if (ears) for (const s of [-1, 1]) p.push(part(new THREE.ConeGeometry(0.24, 0.5, 14), ear(s), [s * (ushanka ? 0.41 : 0.36), ushanka ? 1.95 : 1.76, 0], [0, 0, s * -0.34], [1, 1, 0.7]));
   for (const s of [-1, 1]) p.push(
     part(ball(punch && s > 0 ? 0.15 : 0.13, 12), paw, punch && s > 0 ? [0.5, 0.86, 0.5] : camera || pack ? [s * 0.25, 0.56, 0.44] : [s * 0.38, 0.62, 0.2]),
     part(ball(0.16, 12), paw, [s * 0.19, 0.12, 0.14], [0, 0, 0], [1, 0.75, 1.25]),
@@ -131,6 +131,14 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
     p.push(part(new THREE.CapsuleGeometry(0.095, 0.24, 4, 10), fur, [0.42, 0.74, 0.31], [0.95, 0, -0.35]), part(ball(0.06, 12), 0xf29aae, [0.505, 0.845, 0.625], [0, 0, 0], [1.1, 0.85, 0.5]));
     for (const x of [-0.07, 0, 0.07]) p.push(part(ball(0.028, 8), 0xf29aae, [0.505 + x, x ? 0.915 : 0.935, 0.618], [0, 0, 0], [1, 1, 0.6]));
   }
+  if (ushanka) { // 귀덮개가 달린 러시아 털모자
+    p.push(part(new THREE.SphereGeometry(0.47, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2), 0x5a3d2a, [0, 1.6, 0], [0, 0, 0], [1.08, 0.8, 0.98]),
+      part(new THREE.TorusGeometry(0.44, 0.11, 12, 32), 0xb8946c, [0, 1.6, 0.01], [Math.PI / 2, 0, 0], [1.12, 1, 1]), part(ball(0.2, 18), 0xb8946c, [0, 1.76, 0.41], [-0.2, 0, 0], [1.75, 1.15, 0.5]));
+    for (const s of [-1, 1]) p.push(part(new THREE.CapsuleGeometry(0.16, 0.34, 6, 14), 0xb8946c, [s * 0.61, 1.26, 0.04], [0, 0, s * -0.04], [0.65, 1, 1.25]));
+  }
+  if (churu) p.push( // 입에 문 츄르
+    part(new THREE.BoxGeometry(0.11, 0.34, 0.035), 0xf7c948, [0.17, 1.0, 0.655], [-0.15, 0.2, 1.05]), part(new THREE.BoxGeometry(0.114, 0.13, 0.039), 0xe8604c, [0.17, 1.0, 0.655], [-0.15, 0.2, 1.05]),
+    part(ball(0.036, 10), 0xd98a5f, [0.012, 1.085, 0.642]));
   if (pack) p.push( // 두 발로 든 우유팩
     part(new THREE.BoxGeometry(0.26, 0.3, 0.2), 0xfbfaf8, [0, 0.58, 0.53]), part(new THREE.BoxGeometry(0.264, 0.1, 0.204), 0x4aa3df, [0, 0.55, 0.53]),
     part(new THREE.CylinderGeometry(0.02, 0.184, 0.13, 4, 1).rotateY(Math.PI / 4), 0x4aa3df, [0, 0.795, 0.53], [0, 0, 0], [1, 1, 0.77]), part(new THREE.BoxGeometry(0.2, 0.06, 0.025), 0xfbfaf8, [0, 0.875, 0.53]));

@@ -16,7 +16,7 @@ function problem(g) {
   if (g.resident !== undefined && typeof g.resident !== "boolean") return "resident는 true나 false예요";
   if (PATTERNS[g.pattern] && !["삼색", "무지개"].includes(g.pattern) && !HEX.test(g.patternColor)) return 'patternColor를 "#d9803f"처럼 적어요';
   if (g.camera !== undefined && typeof g.camera !== "boolean") return "camera는 true나 false예요";
-  for (const k of ["pack", "punch", "short", "tree"]) if (g[k] !== undefined && typeof g[k] !== "boolean") return `${k}는 true나 false예요`;
+  for (const k of ["pack", "punch", "ushanka", "churu", "short", "tree"]) if (g[k] !== undefined && typeof g[k] !== "boolean") return `${k}는 true나 false예요`;
   if (g.hat !== undefined && typeof g.hat !== "boolean") return "hat은 true나 false예요";
   if (g.scarf !== undefined && !HEX.test(g.scarf)) return 'scarf는 "#2f8a5a"처럼 적어요';
   if (g.eyes !== undefined && !(Array.isArray(g.eyes) && g.eyes.length === 2 && g.eyes.every((e) => HEX.test(e)))) return 'eyes는 ["#ef8a2c", "#a9d14b"]처럼 두 눈을 적어요';
@@ -33,7 +33,7 @@ export function readGuests(raw) {
     const kind = PATTERNS[g.pattern];
     guests.push({ name: g.name.trim(), resident: g.resident === true, spot: g.spot, tree: g.tree === true, css: g.fur, look: {
       fur: num(g.fur), kind, tail: num(g.tail ?? g.fur), mark: kind && g.patternColor ? num(g.patternColor) : undefined,
-      eyes: g.eyes?.map(num), scarf: g.scarf && num(g.scarf), camera: g.camera, pack: g.pack, punch: g.punch, short: g.short, paws: g.paws && num(g.paws), hat: g.hat, ink: bright(g.fur) < 90 ? 0xf4efe8 : undefined, // 어두운 고양이는 눈이 밝아야 보여요
+      eyes: g.eyes?.map(num), scarf: g.scarf && num(g.scarf), camera: g.camera, pack: g.pack, punch: g.punch, ushanka: g.ushanka, churu: g.churu, short: g.short, paws: g.paws && num(g.paws), hat: g.hat, ink: bright(g.fur) < 90 ? 0xf4efe8 : undefined, // 어두운 고양이는 눈이 밝아야 보여요
     } });
   });
   guests.sort((a, b) => b.resident - a.resident); // 해돋이 때 주민이 의자에 먼저 앉아요

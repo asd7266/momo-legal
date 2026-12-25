@@ -43,5 +43,10 @@
   { "name": "쿠키", "fur": "#fffaf2", "pattern": "고등어 삼색", "patternColor": "#7d766e", "scarf": "#3c6fc4", "resident": true },
   { "name": "하양이", "fur": "#ffffff", "pattern": "복슬복슬", "patternColor": "#eef3fa", "hat": true, "resident": true },
   { "name": "똥똥이", "fur": "#8a5a38", "pattern": "우유 입가", "patternColor": "#ffffff", "scarf": "#d8263c", "resident": true },
-  { "name": "크림", "fur": "#fbe6c2", "pattern": "코", "patternColor": "#f27f98", "punch": true, "hat": true, "resident": true }
+  { "name": "크림", "fur": "#fbe6c2", "pattern": "코", "patternColor": "#f27f98", "punch": true, "hat": true, "resident": true },
+  { "name": "메리", "fur": "#ffffff", "eyes": ["#5fc46a", "#4aa8ff"], "hat": true, "resident": true },
+  { "name": "까망이", "fur": "#1a191b", "scarf": "#ffffff", "resident": true },
+  { "name": "제냐", "fur": "#7d8da1", "ushanka": true, "scarf": "#d8263c", "resident": true },
+  { "name": "평화", "fur": "#1a191b", "hat": true, "scarf": "#9fd0f0", "resident": true },
+  { "name": "츄르", "fur": "#9a9da3", "eyes": ["#5fc46a", "#5fc46a"], "churu": true, "scarf": "#2f8a5a", "resident": true }
 ]
