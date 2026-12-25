@@ -77,7 +77,7 @@ const rainbow = (geo, fur) => {
 };
 export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true, tail = fur, eyes, camera, pack, paws }) {
   const ball = (r, s = 20) => new THREE.SphereGeometry(r, s, Math.round(s * 0.7));
-  const ear = (side) => (kind === "calico" || kind === "calicoNose" ? (side < 0 ? 0xe3a167 : 0x4a4440) : kind === "curry" || kind === "ears" ? mark : kind === "persian" ? 0x6b4429 : (kind === "patch" || kind === "face") && side > 0 ? mark : fur);
+  const ear = (side) => (kind === "calico" || kind === "calicoNose" || kind === "caliby" ? (side < 0 ? 0xe3a167 : 0x4a4440) : kind === "curry" || kind === "ears" ? mark : kind === "persian" ? 0x6b4429 : (kind === "patch" || kind === "face") && side > 0 ? mark : fur);
   const paw = paws ?? (kind === "malinois" || kind === "milk" || kind === "persian" ? mark : fur);
   const fine = kind === "curry" || kind === "milk" || kind === "persian" || (eyes && !kind); // 코와 ㅅ자 입, 귀 안쪽까지 그리는 고양이. 호떡은 코와 입술이 카레색이에요
   const p = [
@@ -110,7 +110,7 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
   const stripe = (x, len, w) => part(new THREE.TorusGeometry(0.575, w, 6, 12, len), mark, [x, 1.2, 0.02], [0, -Math.PI / 2, 0.75], [1, 0.97, 1]);
   if (kind === "stripe") p.push(part(new THREE.TorusGeometry(0.545, 0.07, 8, 18, 1.15), mark, [0, 1.2, 0.02], [0, -Math.PI / 2, 0.6], [1, 0.97, 1]));
   if (kind === "tabby" || kind === "heart") p.push(stripe(0, 1.1, 0.035), stripe(-0.16, 1.0, 0.03), stripe(0.16, 1.0, 0.03));
-  if (kind === "tiger") { // 볼, 등과 옆구리, 꼬리까지 감는 줄무늬
+  if (kind === "tiger" || kind === "caliby") { // 볼, 등과 옆구리, 꼬리까지 감는 줄무늬
     const band = (r, len) => { // 끝으로 갈수록 가늘어지는 띠
       const g = new THREE.TorusGeometry(r, 0.042, 8, 24, len), v = g.attributes.position;
       for (let i = 0; i < v.count; i++) { const u = (i % 25) / 24, k = Math.sqrt(Math.sin(Math.PI * u)), x = Math.cos(u * len) * r, y = Math.sin(u * len) * r; v.setXYZ(i, x + (v.getX(i) - x) * k, y + (v.getY(i) - y) * k, v.getZ(i) * k); }
@@ -179,10 +179,10 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
     h.computeVertexNormals(); p.push(part(h, mark, [0, 0, 0]));
   }
   if (kind === "mole") cap(0.617, [0.5, -0.2, 0.84, 0.065], [0, 1.2, 0.02], [1.06, 0.93, 0.93]); // 볼의 점
-  if (kind === "calicoNose") { // 삼색 얼룩과 코의 점
+  if (kind === "calicoNose" || kind === "caliby") { // 삼색 얼룩
     for (const [s, c] of CALICO) cap(0.61, s, [0, 1.2, 0.02], [1.06, 0.93, 0.93], c);
     for (const [s, c] of CALICO_BODY) cap(0.428, s, [0, 0.48, 0], [1, 1.1, 0.9], c);
-    p.push(part(ball(0.05, 14), 0xf0a3a0, [0, 1.175, 0.582], [0, 0, 0], [1.2, 0.8, 0.6]), part(ball(0.024, 10), mark, [0.024, 1.185, 0.608]));
+    if (kind === "calicoNose") p.push(part(ball(0.05, 14), 0xf0a3a0, [0, 1.175, 0.582], [0, 0, 0], [1.2, 0.8, 0.6]), part(ball(0.024, 10), mark, [0.024, 1.185, 0.608]));
   }
   if (kind === "tie") { // 목의 넥타이 모양 하얀 털
     const flat = (pts) => new THREE.ExtrudeGeometry(new THREE.Shape(pts.map((v) => new THREE.Vector2(...v))), { depth: 0.05, bevelEnabled: false });
