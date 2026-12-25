@@ -91,7 +91,7 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
   for (const s of [-1, 1]) p.push(
     part(ball(0.13, 12), paw, camera || pack ? [s * 0.25, 0.56, 0.44] : [s * 0.38, 0.62, 0.2]),
     part(ball(0.16, 12), paw, [s * 0.19, 0.12, 0.14], [0, 0, 0], [1, 0.75, 1.25]),
-    ...(eyes ? [] : [part(new THREE.CapsuleGeometry(0.042, 0.075, 4, 8), kind === "face" && s > 0 ? 0xf4efe8 : ink, [s * 0.21, 1.25, 0.548], [-0.05, s * 0.35, 0], [1, 1, 0.6])]),
+    ...(eyes ? [] : [part(new THREE.CapsuleGeometry(0.042, 0.075, 4, 8), (kind === "face" || kind === "eyeHeart") && s > 0 ? 0xf4efe8 : ink, [s * 0.21, 1.25, 0.548], [-0.05, s * 0.35, 0], [1, 1, 0.6])]),
   );
   if (eyes) eyes.forEach((c, i) => { const s = i ? 1 : -1; p.push( // 눈동자 색. 화면에서 왼쪽, 오른쪽 차례예요
     ...(kind === "blush" ? [part(ball(0.1, 16), c, [s * 0.21, 1.25, 0.515], [-0.05, s * 0.35, 0], [1, 1.3, 0.6]), part(ball(0.032, 10), 0xffffff, [s * 0.215 - 0.025, 1.3, 0.572])] // 큰 눈의 반짝임
@@ -168,6 +168,15 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
     p.push(part(robe, mark, [0, 0.45, 0.01], [0, 0, 0], [1, 1, 0.95]));
     p.push(part(new THREE.TorusGeometry(0.3, 0.025, 8, 28), 0x2f3036, [0, 0.72, 0.09], [Math.PI / 2 + 0.45, 0, 0], [1, 1.15, 1]),
       part(new THREE.CapsuleGeometry(0.022, 0.16, 4, 8), 0x2f3036, [0, 0.5, 0.5], [-0.15, 0, 0]), part(new THREE.CylinderGeometry(0.075, 0.075, 0.035, 20), 0xd9dade, [0, 0.38, 0.535], [Math.PI / 2 - 0.1, 0, 0]));
+  }
+  if (kind === "eyeHeart") { // 한쪽 눈을 감싸는 하트. 얼굴 곡면에 붙여요
+    const h = new THREE.RingGeometry(0, 1, 48, 8), v = h.attributes.position;
+    for (let i = 0; i < v.count; i++) {
+      const r = Math.hypot(v.getX(i), v.getY(i)) * 0.0125, a = Math.PI / 2 - Math.atan2(v.getY(i), v.getX(i));
+      const x = 0.22 + r * 16 * Math.sin(a) ** 3, y = 1.275 + r * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a));
+      v.setXYZ(i, x, y, 0.02 + 0.565 * Math.sqrt(1 - (x / 0.643) ** 2 - ((y - 1.2) / 0.565) ** 2));
+    }
+    h.computeVertexNormals(); p.push(part(h, mark, [0, 0, 0]));
   }
   if (kind === "mole") cap(0.617, [0.5, -0.2, 0.84, 0.065], [0, 1.2, 0.02], [1.06, 0.93, 0.93]); // 볼의 점
   if (kind === "calicoNose") { // 삼색 얼룩과 코의 점
