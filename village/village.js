@@ -159,6 +159,23 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
     for (const [x, y, z, r] of [[-0.2, 0.7, 0.26, 0.15], [0.2, 0.7, 0.26, 0.15], [-0.09, 0.62, 0.32, 0.15], [0.09, 0.62, 0.32, 0.15], [0, 0.52, 0.31, 0.13]]) p.push(part(ball(r, 16), mark, [x, y, z], [0, 0, 0], [1, 1, 0.75]));
     p.push(part(ball(0.17, 14), 0x6b4429, [0.2, 0.72, -0.66], [-0.7, 0, -0.35], [1, 1.7, 1]));
   }
+  if (kind === "fluffy") { // 온몸이 구름처럼 뭉실한 긴 털. 얼굴 앞은 매끈하게 남겨요
+    const cloud = (r, n, amp, face) => {
+      const geo = new THREE.SphereGeometry(r, face ? 44 : 30, face ? 30 : 20), v = geo.attributes.position, d = new THREE.Vector3(), size = 2.5 / Math.sqrt(n);
+      const tufts = Array.from({ length: n }, (_, i) => { const y = 1 - (2 * i + 1) / n, q = Math.sqrt(1 - y * y), a = i * 2.39996; return new THREE.Vector3(q * Math.cos(a), y, q * Math.sin(a)); });
+      for (let i = 0; i < v.count; i++) {
+        d.fromBufferAttribute(v, i).normalize();
+        const near = Math.min(...tufts.map((q) => q.angleTo(d))) / size, bump = Math.sqrt(Math.max(0, 1 - near * near));
+        const bare = face ? THREE.MathUtils.smoothstep(d.z - Math.max(0, d.y) * 0.25, 0.45, 0.68) : 0;
+        d.multiplyScalar(r * (1 + amp * bump - bare * (amp + 0.08))); v.setXYZ(i, d.x, d.y, d.z);
+      }
+      geo.computeVertexNormals(); return geo;
+    };
+    p.push(part(cloud(0.6, 60, 0.14, true), fur, [0, 1.2, 0.02], [0, 0, 0], [1.06, 0.93, 0.93]),
+      part(cloud(0.42, 44, 0.16), fur, [0, 0.48, 0], [0, 0, 0], [1, 1.1, 0.9]),
+      part(cloud(0.24, 26, 0.2), mark, [0, 0.68, 0.24], [0.2, 0, 0], [1.15, 0.85, 0.8]),
+      part(cloud(0.2, 26, 0.2), tail, [0.19, 0.66, -0.63], [-0.7, 0, -0.35], [1, 1.6, 1]));
+  }
   if (kind === "dots") for (const s of DOT_BODY) cap(0.428, s, [0, 0.48, 0], [1, 1.1, 0.9]);
   if (kind === "belly") cap(0.43, [0, -0.05, 1, 0.72], [0, 0.48, 0], [1, 1.1, 0.9]);
   if (kind === "moon") p.push(part(ball(0.055, 14), mark, [0, 1.175, 0.578], [0, 0, 0], [1.1, 0.9, 0.6])); // 코의 하얀 점
