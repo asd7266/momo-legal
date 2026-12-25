@@ -61,9 +61,12 @@ const MILK_BODY = [[0.12, -0.15, 1, 0.62], [-0.9, 0.2, -0.4, 0.5]]; // 배와 �
 const CURRY_BODY = [[0.3, 0.3, -0.9, 0.75], [-0.72, -0.2, 0.68, 0.42]]; // 등과 옆구리
 const DOT_SPOTS = [[0.12, 0.86, 0.5, 0.13], [-0.5, 0.62, 0.6, 0.1], [0.78, 0.02, 0.6, 0.1], [-0.72, -0.3, 0.62, 0.12], [0.6, 0.6, -0.5, 0.15], [-0.3, 0.3, -0.9, 0.14]]; // 드문드문 하얀 점
 const DOT_BODY = [[0.35, 0.1, 0.93, 0.17], [-0.3, -0.25, 0.92, 0.14], [-0.8, 0.2, -0.5, 0.2], [0.5, 0, -0.85, 0.18]];
-export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true, tail = fur, eyes, camera, paws }) {
+const CALICO = [[[-0.62, 0.74, 0.28, 0.52], 0xe3a167], [[0.62, 0.72, 0.3, 0.5], 0x3a3532], [[-0.2, 0.2, -0.95, 0.6], 0xe3a167]], CALICO_BODY = [[[0.75, 0, 0.6, 0.5], 0xe3a167], [[-0.85, 0.1, -0.2, 0.6], 0x3a3532]]; // 주황과 검정 얼룩
+// 먼치킨: 다리와 몸통을 낮추고 머리는 그대로 내려요
+const squat = (geo) => { const v = geo.attributes.position; for (let i = 0; i < v.count; i++) { const y = v.getY(i); v.setY(i, y < 0.2 ? y : y < 0.8 ? 0.2 + (y - 0.2) * 0.55 : y - 0.27); } return geo; };
+export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true, tail = fur, eyes, camera, pack, paws }) {
   const ball = (r, s = 20) => new THREE.SphereGeometry(r, s, Math.round(s * 0.7));
-  const ear = (side) => (kind === "calico" ? (side < 0 ? 0xe3a167 : 0x4a4440) : kind === "curry" ? mark : kind === "persian" ? 0x6b4429 : (kind === "patch" || kind === "face") && side > 0 ? mark : fur);
+  const ear = (side) => (kind === "calico" || kind === "calicoNose" ? (side < 0 ? 0xe3a167 : 0x4a4440) : kind === "curry" ? mark : kind === "persian" ? 0x6b4429 : (kind === "patch" || kind === "face") && side > 0 ? mark : fur);
   const paw = paws ?? (kind === "malinois" || kind === "milk" || kind === "persian" ? mark : fur);
   const fine = kind === "curry" || kind === "milk" || kind === "persian" || (eyes && !kind); // 코와 ㅅ자 입, 귀 안쪽까지 그리는 고양이. 호떡은 코와 입술이 카레색이에요
   const p = [
@@ -75,7 +78,7 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
   ];
   if (ears) for (const s of [-1, 1]) p.push(part(new THREE.ConeGeometry(0.24, 0.5, 14), ear(s), [s * 0.36, 1.76, 0], [0, 0, s * -0.34], [1, 1, 0.7]));
   for (const s of [-1, 1]) p.push(
-    part(ball(0.13, 12), paw, camera ? [s * 0.25, 0.56, 0.44] : [s * 0.38, 0.62, 0.2]),
+    part(ball(0.13, 12), paw, camera || pack ? [s * 0.25, 0.56, 0.44] : [s * 0.38, 0.62, 0.2]),
     part(ball(0.16, 12), paw, [s * 0.19, 0.12, 0.14], [0, 0, 0], [1, 0.75, 1.25]),
     ...(eyes ? [] : [part(new THREE.CapsuleGeometry(0.042, 0.075, 4, 8), kind === "face" && s > 0 ? 0xf4efe8 : ink, [s * 0.21, 1.25, 0.548], [-0.05, s * 0.35, 0], [1, 1, 0.6])]),
   );
@@ -113,6 +116,9 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
     part(new THREE.BoxGeometry(0.14, 0.07, 0.11), 0x2f3036, [0, 0.755, 0.53]), part(ball(0.026, 8), 0xe0453c, [0.14, 0.745, 0.53]),
     part(new THREE.CylinderGeometry(0.095, 0.095, 0.1, 20), 0xd9dade, [0, 0.58, 0.62], [Math.PI / 2, 0, 0]), part(new THREE.CylinderGeometry(0.075, 0.075, 0.02, 20), 0x2a4a78, [0, 0.58, 0.675], [Math.PI / 2, 0, 0]),
     part(ball(0.02, 8), 0xffffff, [-0.028, 0.61, 0.685]));
+  if (pack) p.push( // 두 발로 든 우유팩
+    part(new THREE.BoxGeometry(0.26, 0.3, 0.2), 0xfbfaf8, [0, 0.58, 0.53]), part(new THREE.BoxGeometry(0.264, 0.1, 0.204), 0x4aa3df, [0, 0.55, 0.53]),
+    part(new THREE.CylinderGeometry(0.02, 0.184, 0.13, 4, 1).rotateY(Math.PI / 4), 0x4aa3df, [0, 0.795, 0.53], [0, 0, 0], [1, 1, 0.77]), part(new THREE.BoxGeometry(0.2, 0.06, 0.025), 0xfbfaf8, [0, 0.875, 0.53]));
   if (kind === "star") p.push(part(new THREE.OctahedronGeometry(0.1), mark, [0, 1.52, 0.44], [-0.6, 0, 0], [1, 1.3, 0.5]));
   const spots = { face: FACE_SPOTS, malinois: MALINOIS_SPOTS, blush: BLUSH_SPOTS, curry: CURRY_SPOTS, milk: MILK_SPOTS, buzz: BUZZ_SPOTS, brow: MALINOIS_SPOTS, dots: DOT_SPOTS }[kind] ?? [];
   const cap = (r, [x, y, z, size], pos, scale, color = mark) => {
@@ -151,6 +157,12 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
     p.push(part(robe, mark, [0, 0.45, 0.01], [0, 0, 0], [1, 1, 0.95]));
     p.push(part(new THREE.TorusGeometry(0.3, 0.025, 8, 28), 0x2f3036, [0, 0.72, 0.09], [Math.PI / 2 + 0.45, 0, 0], [1, 1.15, 1]),
       part(new THREE.CapsuleGeometry(0.022, 0.16, 4, 8), 0x2f3036, [0, 0.5, 0.5], [-0.15, 0, 0]), part(new THREE.CylinderGeometry(0.075, 0.075, 0.035, 20), 0xd9dade, [0, 0.38, 0.535], [Math.PI / 2 - 0.1, 0, 0]));
+  }
+  if (kind === "mole") cap(0.617, [0.5, -0.2, 0.84, 0.065], [0, 1.2, 0.02], [1.06, 0.93, 0.93]); // 볼의 점
+  if (kind === "calicoNose") { // 삼색 얼룩과 코의 점
+    for (const [s, c] of CALICO) cap(0.61, s, [0, 1.2, 0.02], [1.06, 0.93, 0.93], c);
+    for (const [s, c] of CALICO_BODY) cap(0.428, s, [0, 0.48, 0], [1, 1.1, 0.9], c);
+    p.push(part(ball(0.05, 14), 0xf0a3a0, [0, 1.175, 0.582], [0, 0, 0], [1.2, 0.8, 0.6]), part(ball(0.024, 10), mark, [0.024, 1.185, 0.608]));
   }
   if (kind === "tie") { // 목의 넥타이 모양 하얀 털
     const flat = (pts) => new THREE.ExtrudeGeometry(new THREE.Shape(pts.map((v) => new THREE.Vector2(...v))), { depth: 0.05, bevelEnabled: false });
@@ -569,7 +581,7 @@ export function createVillage({ tree: festive = false, places = [], residents: p
   function setGuests(list) {
     for (const g of guests) { scene.remove(g.mesh); g.mesh.geometry.dispose(); if (festive) g.mesh.material.dispose(); g.tag.material.map.dispose(); g.tag.material.dispose(); }
     guests = list.map(({ name, look, at, spot, line, resident }, i) => {
-      const cat = catGeometry(look), mesh = addCat(festive ? THREE.mergeGeometries([cat, ...(look.hat ? HAT() : SCARF(look.scarf ?? SCARVES[i % 4]))]) : cat), tag = nameTag(name);
+      const cat = catGeometry(look), dressed = festive ? THREE.mergeGeometries([cat, ...(look.hat ? HAT() : SCARF(look.scarf ?? SCARVES[i % 4]))]) : cat, mesh = addCat(look.short ? squat(dressed) : dressed), tag = nameTag(name);
       if (festive && look.hat) tag.position.y = 2.75; // 모자 방울을 가리지 않게
       mesh.add(tag); return { name, at, spot, line, resident, mesh, tag, seed: rand(i + 700), taken: false };
     });
