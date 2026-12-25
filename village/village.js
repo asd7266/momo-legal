@@ -75,7 +75,7 @@ const rainbow = (geo, fur) => {
   }
   return geo;
 };
-export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true, tail = fur, eyes, camera, pack, paws }) {
+export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true, tail = fur, eyes, camera, pack, punch, paws }) {
   const ball = (r, s = 20) => new THREE.SphereGeometry(r, s, Math.round(s * 0.7));
   const ear = (side) => (kind === "calico" || kind === "calicoNose" || kind === "caliby" ? (side < 0 ? 0xe3a167 : 0x4a4440) : kind === "curry" || kind === "ears" ? mark : kind === "persian" ? 0x6b4429 : (kind === "patch" || kind === "face") && side > 0 ? mark : fur);
   const paw = paws ?? (kind === "malinois" || kind === "milk" || kind === "persian" ? mark : fur);
@@ -89,7 +89,7 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
   ];
   if (ears) for (const s of [-1, 1]) p.push(part(new THREE.ConeGeometry(0.24, 0.5, 14), ear(s), [s * 0.36, 1.76, 0], [0, 0, s * -0.34], [1, 1, 0.7]));
   for (const s of [-1, 1]) p.push(
-    part(ball(0.13, 12), paw, camera || pack ? [s * 0.25, 0.56, 0.44] : [s * 0.38, 0.62, 0.2]),
+    part(ball(punch && s > 0 ? 0.15 : 0.13, 12), paw, punch && s > 0 ? [0.5, 0.86, 0.5] : camera || pack ? [s * 0.25, 0.56, 0.44] : [s * 0.38, 0.62, 0.2]),
     part(ball(0.16, 12), paw, [s * 0.19, 0.12, 0.14], [0, 0, 0], [1, 0.75, 1.25]),
     ...(eyes ? [] : [part(new THREE.CapsuleGeometry(0.042, 0.075, 4, 8), (kind === "face" || kind === "eyeHeart") && s > 0 ? 0xf4efe8 : ink, [s * 0.21, 1.25, 0.548], [-0.05, s * 0.35, 0], [1, 1, 0.6])]),
   );
@@ -127,6 +127,10 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
     part(new THREE.BoxGeometry(0.14, 0.07, 0.11), 0x2f3036, [0, 0.755, 0.53]), part(ball(0.026, 8), 0xe0453c, [0.14, 0.745, 0.53]),
     part(new THREE.CylinderGeometry(0.095, 0.095, 0.1, 20), 0xd9dade, [0, 0.58, 0.62], [Math.PI / 2, 0, 0]), part(new THREE.CylinderGeometry(0.075, 0.075, 0.02, 20), 0x2a4a78, [0, 0.58, 0.675], [Math.PI / 2, 0, 0]),
     part(ball(0.02, 8), 0xffffff, [-0.028, 0.61, 0.685]));
+  if (punch) { // 앞으로 뻗은 냥냥펀치. 발바닥 젤리가 보여요
+    p.push(part(new THREE.CapsuleGeometry(0.095, 0.24, 4, 10), fur, [0.42, 0.74, 0.31], [0.95, 0, -0.35]), part(ball(0.06, 12), 0xf29aae, [0.505, 0.845, 0.625], [0, 0, 0], [1.1, 0.85, 0.5]));
+    for (const x of [-0.07, 0, 0.07]) p.push(part(ball(0.028, 8), 0xf29aae, [0.505 + x, x ? 0.915 : 0.935, 0.618], [0, 0, 0], [1, 1, 0.6]));
+  }
   if (pack) p.push( // 두 발로 든 우유팩
     part(new THREE.BoxGeometry(0.26, 0.3, 0.2), 0xfbfaf8, [0, 0.58, 0.53]), part(new THREE.BoxGeometry(0.264, 0.1, 0.204), 0x4aa3df, [0, 0.55, 0.53]),
     part(new THREE.CylinderGeometry(0.02, 0.184, 0.13, 4, 1).rotateY(Math.PI / 4), 0x4aa3df, [0, 0.795, 0.53], [0, 0, 0], [1, 1, 0.77]), part(new THREE.BoxGeometry(0.2, 0.06, 0.025), 0xfbfaf8, [0, 0.875, 0.53]));
@@ -141,7 +145,7 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
   if (kind === "curry" || kind === "milk") {
     for (const s of kind === "milk" ? MILK_BODY : CURRY_BODY) cap(0.43, s, [0, 0.48, 0], [1, 1.1, 0.9]);
     const line = (x, r, len) => part(new THREE.TorusGeometry(r, 0.02, 6, 12, len), 0xd68a1c, [x, 1.2, 0.02], [0, -Math.PI / 2, 0.8], [1, 1, 1]);
-    for (const s of kind === "milk" ? [1] : [-1, 1]) p.push(line(s * 0.22, 0.523, 0.42), line(s * 0.34, 0.472, 0.36)); // 치즈 줄무늬
+    for (const s of kind === "curry" ? [-1, 1] : (fur >> 8 & 255) > 128 ? [1] : []) p.push(line(s * 0.22, 0.523, 0.42), line(s * 0.34, 0.472, 0.36)); // 치즈 줄무늬. 갈색처럼 어두운 털에는 안 그려요
   }
   if (fine) {
     p.push(part(ball(kind ? 0.046 : 0.036, 12), kind === "curry" ? 0xe8980f : kind ? 0xe08a80 : 0x6b5558, [0, 1.17, 0.592], [0, 0, 0], [1.2, 0.75, 0.6])); // 코
@@ -178,6 +182,7 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
   }
   if (kind === "dots") for (const s of DOT_BODY) cap(0.428, s, [0, 0.48, 0], [1, 1.1, 0.9]);
   if (kind === "belly") cap(0.43, [0, -0.05, 1, 0.72], [0, 0.48, 0], [1, 1.1, 0.9]);
+  if (kind === "nose") p.push(part(ball(0.055, 14), mark, [0, 1.175, 0.582], [0, 0, 0], [1.25, 0.85, 0.6])); // 코 색만
   if (kind === "moon") p.push(part(ball(0.055, 14), mark, [0, 1.175, 0.578], [0, 0, 0], [1.1, 0.9, 0.6])); // 코의 하얀 점
   if (kind === "cave") { // 한쪽 어깨에 걸친 헐렁한 원시인 옷과 청진기. 블린은 의사예요
     const robe = new THREE.CylinderGeometry(0.42, 0.56, 0.5, 40, 6, true), v = robe.attributes.position;
