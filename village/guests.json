@@ -34,5 +34,6 @@
   { "name": "미누", "fur": "#f7cf4a", "tail": "#ffffff", "pack": true, "hat": true, "resident": true },
   { "name": "민트", "fur": "#9fe3cb", "pattern": "볼 점", "patternColor": "#2b2a2c", "scarf": "#d8263c", "resident": true },
   { "name": "삼색이", "fur": "#fffaf2", "pattern": "삼색 코 점", "patternColor": "#2b2a2c", "hat": true, "resident": true },
-  { "name": "먼치킨", "fur": "#c99a6b", "pattern": "온몸 줄무늬", "patternColor": "#7a4a28", "paws": "#ffffff", "short": true, "scarf": "#2f8a5a", "resident": true }
+  { "name": "챠슈", "fur": "#c99a6b", "pattern": "온몸 줄무늬", "patternColor": "#7a4a28", "paws": "#ffffff", "short": true, "scarf": "#2f8a5a", "resident": true },
+  { "name": "무지개", "fur": "#ff8590", "pattern": "무지개", "scarf": "#fffaf0", "resident": true }
 ]

@@ -64,6 +64,17 @@ const DOT_BODY = [[0.35, 0.1, 0.93, 0.17], [-0.3, -0.25, 0.92, 0.14], [-0.8, 0.2
 const CALICO = [[[-0.62, 0.74, 0.28, 0.52], 0xe3a167], [[0.62, 0.72, 0.3, 0.5], 0x3a3532], [[-0.2, 0.2, -0.95, 0.6], 0xe3a167]], CALICO_BODY = [[[0.75, 0, 0.6, 0.5], 0xe3a167], [[-0.85, 0.1, -0.2, 0.6], 0x3a3532]]; // 주황과 검정 얼룩
 // 먼치킨: 다리와 몸통을 낮추고 머리는 그대로 내려요
 const squat = (geo) => { const v = geo.attributes.position; for (let i = 0; i < v.count; i++) { const y = v.getY(i); v.setY(i, y < 0.2 ? y : y < 0.8 ? 0.2 + (y - 0.2) * 0.55 : y - 0.27); } return geo; };
+// 무지개: 털색인 곳만 귀 끝의 빨강부터 발의 보라까지 높이에 따라 물들여요
+const RAINBOW = [0xb58cf0, 0x7fa4ff, 0x6fd8e0, 0x86dc8a, 0xffe06b, 0xffb066, 0xff8590].map((c) => new THREE.Color(c));
+const rainbow = (geo, fur) => {
+  const v = geo.attributes.position, c = geo.attributes.color, f = new THREE.Color(fur), o = new THREE.Color();
+  for (let i = 0; i < v.count; i++) {
+    if (Math.abs(c.getX(i) - f.r) + Math.abs(c.getY(i) - f.g) + Math.abs(c.getZ(i) - f.b) > 0.01) continue;
+    const h = Math.min(5.999, Math.max(0, (v.getY(i) / 1.95) * 6)), k = Math.floor(h);
+    o.lerpColors(RAINBOW[k], RAINBOW[k + 1], h - k); c.setXYZ(i, o.r, o.g, o.b);
+  }
+  return geo;
+};
 export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true, tail = fur, eyes, camera, pack, paws }) {
   const ball = (r, s = 20) => new THREE.SphereGeometry(r, s, Math.round(s * 0.7));
   const ear = (side) => (kind === "calico" || kind === "calicoNose" ? (side < 0 ? 0xe3a167 : 0x4a4440) : kind === "curry" ? mark : kind === "persian" ? 0x6b4429 : (kind === "patch" || kind === "face") && side > 0 ? mark : fur);
@@ -182,7 +193,8 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
     part(new THREE.SphereGeometry(0.427, 16, 10, 4.1, 1.5, 0.7, 1.1), mark, [0, 0.48, 0], [0, 0, 0], [1, 1.1, 0.9]),
     part(new THREE.SphereGeometry(0.427, 16, 10, 0.2, 0.9, 1, 0.9), mark, [0, 0.48, 0], [0, 0, 0], [1, 1.1, 0.9]));
   if (sash) p.push(part(new THREE.TorusGeometry(0.44, 0.055, 6, 26), 0xf4ead8, [0, 0.52, 0], [Math.PI / 2, 0.75, 0], [1, 0.92, 1.6]));
-  return THREE.mergeGeometries(p);
+  const cat = THREE.mergeGeometries(p);
+  return kind === "rainbow" ? rainbow(cat, fur) : cat;
 }
 
 // 크리스마스 옷: 산타 모자와 목도리
