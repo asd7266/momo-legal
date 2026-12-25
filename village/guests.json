@@ -35,6 +35,7 @@
   { "name": "민트", "fur": "#9fe3cb", "pattern": "볼 점", "patternColor": "#2b2a2c", "scarf": "#d8263c", "resident": true },
   { "name": "삼색이", "fur": "#fffaf2", "pattern": "삼색 코 점", "patternColor": "#2b2a2c", "hat": true, "resident": true },
   { "name": "챠슈", "fur": "#c99a6b", "pattern": "온몸 줄무늬", "patternColor": "#7a4a28", "paws": "#ffffff", "short": true, "scarf": "#2f8a5a", "tree": true, "resident": true },
-  { "name": "무지개", "fur": "#ff8590", "pattern": "무지개", "scarf": "#fffaf0", "resident": true },
-  { "name": "양말이", "fur": "#ffffff", "pattern": "귀", "patternColor": "#2b2a2c", "paws": "#2b2a2c", "hat": true, "scarf": "#d8263c", "resident": true }
+  { "name": "치즈앵무", "fur": "#ff8590", "pattern": "무지개", "scarf": "#fffaf0", "resident": true },
+  { "name": "양말이", "fur": "#ffffff", "pattern": "귀", "patternColor": "#2b2a2c", "paws": "#2b2a2c", "hat": true, "scarf": "#d8263c", "resident": true },
+  { "name": "유즈", "fur": "#2b2a2c", "pattern": "턱시도", "patternColor": "#ffffff", "paws": "#ffffff", "hat": true, "resident": true }
 ]
