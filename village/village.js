@@ -295,7 +295,7 @@ function createPrints(scene) {
 }
 
 // 산책: 막히지 않는 곧은 길을 골라 걷고, 닿으면 바로 다음 길을 골라요. 이미 안에 들어와 있는 자리는 막힌 것으로 치지 않아요
-const PAD = 0.55, roamR = () => WORLD_R - 3, TREE_WALK_R = 15, SPOT_WALK_R = 4.5; // 이름표 단 고양이는 트리 둘레에서, spot이 있으면 그 자리 근처에서만 걸어요
+const PAD = 0.55, roamR = () => WORLD_R - 3, TREE_WALK_R = 15, WIDE_WALK_R = 36, SPOT_WALK_R = 4.5; // 이름표 단 고양이는 wide면 집과 볼거리 사이까지, 아니면 트리 둘레에서, spot이 있으면 그 자리 근처에서만 걸어요
 export const pathClear = (a, b, blocks) => blocks.every((o) => {
   const dx = b.x - a.x, dz = b.z - a.z, k = Math.min(1, Math.max(0, ((o.x - a.x) * dx + (o.z - a.z) * dz) / (dx * dx + dz * dz || 1)));
   return Math.hypot(a.x + dx * k - o.x, a.z + dz * k - o.z) > o.r + PAD || Math.hypot(a.x - o.x, a.z - o.z) < o.r + PAD;
@@ -306,7 +306,7 @@ export function strollByTree(c, dt, blocks, cats) {
     const a = Math.atan2(c.goal.x - c.x, c.goal.z - c.z), ahead = Math.min(1.2, Math.hypot(c.goal.x - c.x, c.goal.z - c.z));
     if (!pathClear(c, { x: c.x + Math.sin(a) * ahead, z: c.z + Math.cos(a) * ahead }, others)) c.goal = null;
   }
-  return roam(c, dt, [...blocks, ...others], c.spot ? SPOT_WALK_R : TREE_WALK_R, c.spot);
+  return roam(c, dt, [...blocks, ...others], c.spot ? SPOT_WALK_R : c.wide ? WIDE_WALK_R : TREE_WALK_R, c.spot);
 }
 export function roam(c, dt, blocks, reach = roamR(), [hx, hz] = [0, 0]) {
   for (let i = 0; !c.goal && i < 12; i++) {
@@ -523,12 +523,12 @@ export function createVillage({ tree: festive = false, places = [], residents: p
       if (out.length === n) return out;
     }
   }
-  // 산책하는 주민이 처음 서는 자리. 마을 전체에 흩어져요
-  function roamSpots(n) {
+  // 산책하는 고양이가 처음 서는 자리. 주민은 마을 전체에, 이름표 단 고양이는 inner와 reach 사이에 흩어져요
+  function roamSpots(n, reach = roamR(), inner = 0) {
     const out = [];
     for (let k = 0; out.length < n; k++) {
-      const a = rand(k + 3000) * Math.PI * 2, r = Math.sqrt(rand(k + 9000)) * roamR(), x = Math.cos(a) * r, z = Math.sin(a) * r;
-      if (Math.hypot(x - HILL.x, z - HILL.z) > 9.7 && free(x, z, 0.75)) out.push({ x, z, rot: rand(k) * Math.PI * 2, y: 0 });
+      const a = rand(k + 3000 + inner) * Math.PI * 2, r = Math.sqrt(rand(k + 9000 + inner)) * reach, x = Math.cos(a) * r, z = Math.sin(a) * r;
+      if (r >= inner && Math.hypot(x - HILL.x, z - HILL.z) > 9.7 && free(x, z, 0.75)) out.push({ x, z, rot: rand(k) * Math.PI * 2, y: 0 });
     }
     return out;
   }
@@ -562,7 +562,8 @@ export function createVillage({ tree: festive = false, places = [], residents: p
   function layout() {
     const plain = Math.max(0, count - guests.filter((g) => g.resident).length); // 이름표 없는 주민
     const walks = festive && !gathered; // 릴스 화면의 주민은 예전처럼 광장에 서 있어요
-    const spots = walks ? [...roamSpots(plain), ...treeSpots(guests.length)] : (gathered ? hillSpots : plazaSpots)(plain + guests.length);
+    const wide = guests.filter((g) => g.wide).length, near = walks && treeSpots(guests.length - wide), away = walks && roamSpots(wide, WIDE_WALK_R, TREE_WALK_R + 1);
+    const spots = walks ? [...roamSpots(plain), ...guests.map((g) => (g.wide ? away : near).shift())] : (gathered ? hillSpots : plazaSpots)(plain + guests.length);
     const far = (p) => Math.hypot(p.x, 14 - p.z); // 들어서는 곳까지
     if (guests.length && !gathered && !walks) spots.sort((a, b) => far(b) - far(a)); // 이름표 단 고양이는 들어서는 곳 가까이에서 맞아 줘요
     guests.forEach((g, i) => { const p = spots[plain + i], on = walks && g.walks && { x: g.x, z: g.z, rot: g.rot }; Object.assign(g, { y: 0 }, p, !gathered && !walks && { rot: Math.atan2(-p.x, 14 - p.z) }, walks && g.spot && { x: g.spot[0], z: g.spot[1], rot: g.spot[2] }, on, g.at, { walks: walks && !g.at, goal: null, r: 0.6 }); }); // spot: 처음 서고 그 근처에서 걷는 자리, on: 걷던 자리, at: 언제나 서는 자리
@@ -592,10 +593,10 @@ export function createVillage({ tree: festive = false, places = [], residents: p
   }
   function setGuests(list) {
     for (const g of guests) { scene.remove(g.mesh); g.mesh.geometry.dispose(); if (festive) g.mesh.material.dispose(); g.tag.material.map.dispose(); g.tag.material.dispose(); }
-    guests = list.map(({ name, look, at, spot, line, resident }, i) => {
+    guests = list.map(({ name, look, at, spot, tree, line, resident }, i) => {
       const cat = catGeometry(look), dressed = festive ? THREE.mergeGeometries([cat, ...(look.hat ? HAT() : SCARF(look.scarf ?? SCARVES[i % 4]))]) : cat, mesh = addCat(look.short ? squat(dressed) : dressed), tag = nameTag(name);
       if (festive && look.hat) tag.position.y = 2.75; // 모자 방울을 가리지 않게
-      mesh.add(tag); return { name, at, spot, line, resident, mesh, tag, seed: rand(i + 700), taken: false };
+      mesh.add(tag); return { name, at, spot, wide: !(tree || spot || at), line, resident, mesh, tag, seed: rand(i + 700), taken: false };
     });
     layout();
   }
