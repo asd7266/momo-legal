@@ -77,7 +77,7 @@ const rainbow = (geo, fur) => {
 };
 export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true, tail = fur, eyes, camera, pack, paws }) {
   const ball = (r, s = 20) => new THREE.SphereGeometry(r, s, Math.round(s * 0.7));
-  const ear = (side) => (kind === "calico" || kind === "calicoNose" ? (side < 0 ? 0xe3a167 : 0x4a4440) : kind === "curry" ? mark : kind === "persian" ? 0x6b4429 : (kind === "patch" || kind === "face") && side > 0 ? mark : fur);
+  const ear = (side) => (kind === "calico" || kind === "calicoNose" ? (side < 0 ? 0xe3a167 : 0x4a4440) : kind === "curry" || kind === "ears" ? mark : kind === "persian" ? 0x6b4429 : (kind === "patch" || kind === "face") && side > 0 ? mark : fur);
   const paw = paws ?? (kind === "malinois" || kind === "milk" || kind === "persian" ? mark : fur);
   const fine = kind === "curry" || kind === "milk" || kind === "persian" || (eyes && !kind); // 코와 ㅅ자 입, 귀 안쪽까지 그리는 고양이. 호떡은 코와 입술이 카레색이에요
   const p = [
@@ -594,7 +594,7 @@ export function createVillage({ tree: festive = false, places = [], residents: p
   function setGuests(list) {
     for (const g of guests) { scene.remove(g.mesh); g.mesh.geometry.dispose(); if (festive) g.mesh.material.dispose(); g.tag.material.map.dispose(); g.tag.material.dispose(); }
     guests = list.map(({ name, look, at, spot, tree, line, resident }, i) => {
-      const cat = catGeometry(look), dressed = festive ? THREE.mergeGeometries([cat, ...(look.hat ? HAT() : SCARF(look.scarf ?? SCARVES[i % 4]))]) : cat, mesh = addCat(look.short ? squat(dressed) : dressed), tag = nameTag(name);
+      const cat = catGeometry(look), dressed = festive ? THREE.mergeGeometries([cat, ...(look.hat ? HAT() : []), ...(look.scarf !== undefined || !look.hat ? SCARF(look.scarf ?? SCARVES[i % 4]) : [])]) : cat, mesh = addCat(look.short ? squat(dressed) : dressed), tag = nameTag(name);
       if (festive && look.hat) tag.position.y = 2.75; // 모자 방울을 가리지 않게
       mesh.add(tag); return { name, at, spot, wide: !(tree || spot || at), line, resident, mesh, tag, seed: rand(i + 700), taken: false };
     });
