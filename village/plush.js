@@ -42,11 +42,44 @@ export const loop = (side, len, r) => {
   g.computeVertexNormals(); return g;
 };
 
+// 갈색 고등어 삼색: 신청한 분의 고양이 사진을 보고 털색을 곡면에 바로 칠해요. az는 앞이 0인 좌우 방향, el은 높이
+const soft01 = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+export function torbie(fur, mark) {
+  const white = 0xfffaf2, orange = 0xe39a4c;
+  const skin = (geo, at, size, look) => {
+    geo = part(geo, fur, at, [0, 0, 0], size); const v = geo.attributes.position, c = geo.attributes.color, o = new THREE.Color(), d = new THREE.Vector3();
+    for (let i = 0; i < v.count; i++) {
+      d.set((v.getX(i) - at[0]) / size[0], (v.getY(i) - at[1]) / size[1], (v.getZ(i) - at[2]) / size[2]).normalize();
+      const az = Math.atan2(d.x, d.z), el = Math.asin(d.y), fuzz = 0.02 * (Math.sin(az * 13 + el * 5) + Math.sin(el * 15 - az * 6)); // 털끝처럼 삐뚤빼뚤한 가장자리
+      const spot = (a, e, r) => 1 - soft01(r - 0.07, r + 0.05, Math.hypot(Math.atan2(Math.sin(az - a), Math.cos(az - a)) * Math.cos(e), el - e) + fuzz);
+      o.set(fur); look({ az, el, fuzz, spot, mix: (hex, k) => o.lerp(new THREE.Color(hex), k) }); c.setXYZ(i, o.r, o.g, o.b);
+    }
+    return geo;
+  };
+  const head = skin(new THREE.SphereGeometry(0.6, 128, 84), [0, 1.2, 0.02], [1.06, 0.93, 0.93], ({ az, el, fuzz, spot, mix }) => {
+    const side = Math.abs(az);
+    mix(orange, Math.max(spot(0.42, 0.62, 0.34), spot(-0.62, 0.33, 0.16), spot(1.35, 0.1, 0.3), spot(2.5, 0.35, 0.42), spot(-2.2, -0.1, 0.4)));
+    mix(mark, 0.85 * soft01(0.35, 0.6, Math.cos(az * 11) + fuzz * 4) * soft01(0.36, 0.5, el) * (1 - soft01(1.15, 1.4, el))); // 이마에서 뒤통수로 가는 줄
+    mix(mark, 0.85 * soft01(0.95, 1.2, el + fuzz)); // 정수리
+    for (const [e, w] of [[0.04, 0.04], [-0.16, 0.035]]) mix(mark, 0.8 * (1 - soft01(w, w + 0.04, Math.abs(el - e + 0.18 * (side - 0.6)) + fuzz)) * soft01(0.62, 0.74, side)); // 눈꼬리에서 볼로 가는 줄
+    mix(white, 1 - soft01(-0.03, 0.05, el + 0.1 + 0.75 * Math.max(0, side - 0.62) + fuzz)); // 입가와 볼, 턱
+    mix(white, (1 - soft01(0.075, 0.125, Math.abs(az - 0.05) + 0.07 * Math.max(0, el) + fuzz * 0.6)) * (1 - soft01(0.72, 0.86, el))); // 이마 가운데 하얀 줄
+    mix(0xb98350, 0.9 * spot(-0.1, 0, 0.135)); // 콧등의 갈색 얼룩
+  });
+  const body = skin(new THREE.SphereGeometry(0.42, 72, 48), [0, 0.48, 0], [1, 1.1, 0.9], ({ az, el, fuzz, spot, mix }) => {
+    const side = Math.abs(az);
+    mix(orange, Math.max(spot(1.35, 0.5, 0.34), spot(-1.45, -0.05, 0.36), spot(2.7, 0.15, 0.45), spot(-2.5, 0.65, 0.34), spot(1.9, -0.6, 0.35)));
+    mix(mark, 0.85 * soft01(0.2, 0.55, Math.sin(el * 12 + 0.9 * Math.cos(az * 2) + fuzz * 14)) * soft01(0.9, 1.1, side));
+    mix(white, Math.max(1 - soft01(0.84, 0.94, side + fuzz * 1.6), 1 - soft01(-1.0, -0.85, el))); // 가슴과 배
+  });
+  return [body, head];
+}
+
 // 얼굴과 발, 댓글에 적힌 소품. cap은 얼굴 곡면에 둥근 색을 붙여요
 export function details(p, look, { cap, paw, fine, ink }) {
   const { fur, kind, eyes, tongue, twinkle, boots, bowtie, mug, smile, magic } = look, dark = lum(fur) < 90;
   if (!fine && !["nose", "moon", "mic", "calicoNose"].includes(kind)) p.push(part(ball(0.036), dark ? 0x9a7378 : mix(0xe58f92, fur, 0.12), [0, 1.172, 0.582], [0, 0, 0], [1.3, 0.8, 0.6])); // 코
-  if (!["blush", "milk", "persian", "mic"].includes(kind)) for (const s of [-1, 1]) cap(0.608, [s * 0.7, -0.17, 0.72, 0.125], [0, 1.2, 0.02], [1.06, 0.93, 0.93], mix(fur, 0xff7f90, dark ? 0.13 : 0.27)); // 볼
+  if (!["blush", "milk", "persian", "mic"].includes(kind)) for (const s of [-1, 1]) cap(0.608, [s * 0.7, -0.17, 0.72, 0.125], [0, 1.2, 0.02], [1.06, 0.93, 0.93], mix(kind === "torbie" ? 0xfffaf2 : fur, 0xff7f90, dark ? 0.13 : 0.27)); // 볼
   if (!eyes && !dark) for (const s of [-1, 1]) if (!(s > 0 && (kind === "face" || kind === "eyeHeart"))) p.push(part(ball(0.0165, 10), 0xffffff, [s * 0.211 - 0.012, 1.293, 0.571])); // 기본 눈의 반짝임
   if (!boots) for (const s of [-1, 1]) for (const x of [-0.045, 0.045]) p.push(part(new THREE.CapsuleGeometry(0.009, 0.045, 3, 6), lum(paw) < 90 ? mix(paw, 0xffffff, 0.3) : mix(paw, 0x5a3a2a, 0.35), [s * 0.19 + x, 0.125, 0.33], [-0.25, 0, 0])); // 발가락
   if (tongue) p.push(part(ball(0.056), 0xf58a96, [0.035, 0.965, 0.575], [0.1, 0, 0.1], [1, 1.35, 0.4]), part(new THREE.CapsuleGeometry(0.006, 0.06, 3, 6), 0xd9687a, [0.036, 0.975, 0.6], [0.1, 0, 0.1])); // 메롱

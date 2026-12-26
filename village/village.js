@@ -1,7 +1,7 @@
 // 고양이 마을 3D 장면. 웹앱(main.js)과 릴스가 같이 써요.
 // 모든 움직임은 시간 t(초)만으로 정해져서, 같은 t면 언제나 같은 그림이 나와요.
 import * as THREE from "./three.min.js";
-import { details, earGeo, innerEar, loop, mix, shade, softHat, softScarf, tailParts } from "./plush.js";
+import { details, earGeo, innerEar, loop, mix, shade, softHat, softScarf, tailParts, torbie } from "./plush.js";
 
 export const COATS = {
   danpung: { name: "단풍이", fur: 0xf0b27c, mark: 0xd9803f, kind: "tabby" },
@@ -82,18 +82,19 @@ const rainbow = (geo, fur) => {
 };
 export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true, tail = fur, eyes, camera, pack, punch, ushanka, churu, bell, boxers, long, magic, fox, darkEyes, paws, soft, mug, smile, plush, ...more }) { // plush: 이름표 단 고양이의 손질 (plush.js)
   const ball = (r, s = 20) => new THREE.SphereGeometry(r, plush && s > 24 ? 34 : plush && s > 19 ? 28 : s, plush && s > 24 ? 24 : plush && s > 19 ? 18 : Math.round(s * 0.7));
-  const ear = (side) => (kind === "calico" || kind === "calicoNose" || kind === "caliby" ? (side < 0 ? 0xe3a167 : 0x4a4440) : kind === "curry" || kind === "ears" ? mark : kind === "persian" ? 0x6b4429 : (kind === "patch" || kind === "face") && side > 0 ? mark : fur);
+  const ear = (side) => (kind === "torbie" ? (side < 0 ? 0x7a5c42 : 0xb98149) : kind === "calico" || kind === "calicoNose" || kind === "caliby" ? (side < 0 ? 0xe3a167 : 0x4a4440) : kind === "curry" || kind === "ears" ? mark : kind === "persian" ? 0x6b4429 : (kind === "patch" || kind === "face") && side > 0 ? mark : fur);
   const paw = paws ?? (kind === "malinois" || kind === "milk" || kind === "persian" ? mark : fur);
   const fine = kind === "curry" || kind === "milk" || kind === "persian" || (eyes && !kind); // 코와 ㅅ자 입, 귀 안쪽까지 그리는 고양이. 호떡은 코와 입술이 카레색이에요
   const p = [
     part(ball(0.42), fur, [0, 0.48, 0], [0, 0, 0], [1, 1.1, 0.9]),
     part(ball(0.6, 26), fur, [0, 1.2, 0.02], [0, 0, 0], [1.06, 0.93, 0.93]),
-    ...(plush ? tailParts({ tail: kind === "persian" ? 0x6b4429 : tail, long, puff: kind === "persian" || kind === "fluffy" ? 0.075 : soft ? 0.045 : 0, rings: kind === "tiger" || kind === "caliby" || kind === "bengal" ? mark : undefined })
+    ...(plush ? tailParts({ tail: kind === "persian" ? 0x6b4429 : tail, long, puff: kind === "persian" || kind === "fluffy" ? 0.075 : soft ? 0.045 : 0, rings: kind === "tiger" || kind === "caliby" || kind === "bengal" || kind === "torbie" ? mark : undefined })
       : [part(long ? new THREE.CapsuleGeometry(0.075, 1, 4, 8, 14).translate(0, 0.275, 0) : new THREE.CapsuleGeometry(0.075, 0.45, 4, 8), tail, [0.12, 0.5, -0.5], [-0.7, 0, -0.35])]),
     ...(smile ? [] : fine ? [-1, 1].map((s) => part(new THREE.TorusGeometry(0.05, kind === "curry" ? 0.021 : 0.014, 6, 12, Math.PI * 0.85), kind === "curry" ? 0xe8980f : ink, [s * 0.049, 1.115, 0.578], [0.1, s * 0.08, Math.PI * (s < 0 ? 1.05 : 1.1)]))
       : kind === "mic" ? [-1, 1].map((s) => part(new THREE.TorusGeometry(0.066, 0.02, 8, 16, Math.PI), 0x1f1c1a, [s * 0.066, 1.1, 0.592], [0.08, s * 0.1, Math.PI])) // 3을 눕힌 모양 입
       : [part(new THREE.TorusGeometry(0.1, 0.024, 6, 12, Math.PI * 0.8), ink, [0, 1.09, 0.565], [-0.12, 0, Math.PI * 1.1])]),
   ];
+  if (kind === "torbie") p.splice(0, 2, ...torbie(fur, mark)); // 몸과 머리를 칠한 것으로 바꿔요
   if (fox) for (const s of [-1, 1]) p.push( // 크고 뾰족한 여우 귀
     part(new THREE.ConeGeometry(0.27, 0.86, 24), fur, [s * 0.4, 1.9, 0], [0, 0, s * -0.3], [1, 1, 0.6]), part(new THREE.ConeGeometry(0.175, 0.62, 24), 0xfff6e6, [s * 0.385, 1.86, 0.085], [0, 0, s * -0.3], [1, 1, 0.55]));
   else if (ears) for (const s of [-1, 1]) p.push(part(plush ? earGeo() : new THREE.ConeGeometry(0.24, 0.5, 14), ear(s), [s * (ushanka ? 0.41 : 0.36), ushanka ? 1.95 : 1.76, 0], [0, 0, s * -0.34], [1, 1, 0.7]));
