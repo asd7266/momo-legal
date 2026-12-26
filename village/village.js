@@ -618,24 +618,41 @@ export function createVillage({ tree: festive = false, places = [], residents: p
     }
   }
   // 초대 고양이의 머리 위 이름표
-  function nameTag(name) {
+  function nameTag(name, visitor = false) { // visitor: 지금 들어와 있는 다른 사람. 밝은 이름표와 초록 점으로 주민과 구별해요
     const cv = document.createElement("canvas"), tex = new THREE.CanvasTexture(cv), tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false }));
     const g = cv.getContext("2d"), font = '52px "Do Hyeon", sans-serif';
     tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; cv.width = 640; cv.height = 80;
     const draw = () => {
-      g.clearRect(0, 0, 640, 80); g.font = font; const w = Math.min(600, g.measureText(name).width) + 44;
-      g.fillStyle = "rgba(20,19,58,.86)"; g.beginPath(); g.roundRect(320 - w / 2, 4, w, 72, 36); g.fill();
-      g.fillStyle = "#fff6e4"; g.textAlign = "center"; g.fillText(name, 320, 59, 600); tex.needsUpdate = true;
+      g.clearRect(0, 0, 640, 80); g.font = font; const dot = visitor ? 34 : 0, w = Math.min(600 - dot, g.measureText(name).width) + 44 + dot;
+      g.fillStyle = visitor ? "rgba(255,246,228,.95)" : "rgba(20,19,58,.86)"; g.beginPath(); g.roundRect(320 - w / 2, 4, w, 72, 36); g.fill();
+      g.fillStyle = visitor ? "#8c2338" : "#fff6e4"; g.textAlign = "center"; g.fillText(name, 320 + dot / 2, 59, 600 - dot);
+      if (dot) { g.fillStyle = "#1fa35c"; g.beginPath(); g.arc(320 - w / 2 + 36, 40, 12, 0, Math.PI * 2); g.fill(); } tex.needsUpdate = true;
     };
     draw(); document.fonts?.load(font, name).then(draw).catch(() => {});
     tag.scale.set(3.6, 0.45, 1); tag.position.y = 2.35; return tag;
   }
+  // 다른 사람 고양이 발밑의 초록 빛. 자리는 main.js가 고양이와 같이 옮겨요
+  let ringMat; const ringGeo = new THREE.PlaneGeometry(3, 3).rotateX(-Math.PI / 2);
+  function addRing() {
+    if (!ringMat) {
+      const cv = document.createElement("canvas"), x = cv.getContext("2d"), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); cv.width = cv.height = 128;
+      for (const [k, a] of [[0, 0.3], [0.55, 0.24], [0.74, 0.55], [0.8, 0.5], [1, 0]]) g.addColorStop(k, `rgba(70,214,130,${a})`);
+      x.fillStyle = g; x.fillRect(0, 0, 128, 128); const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace;
+      ringMat = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 });
+    }
+    const ring = new THREE.Mesh(ringGeo, ringMat); scene.add(ring); return ring;
+  }
+  function takeOff({ mesh, tag, ring }) { scene.remove(mesh); if (ring) scene.remove(ring); mesh.geometry.dispose(); if (festive) mesh.material.dispose(); tag.material.map.dispose(); tag.material.dispose(); }
+  function dress(name, look, i, visitor) {
+    const cat = catGeometry(look), dressed = festive ? THREE.mergeGeometries([cat, ...(look.hat ? HAT() : []), ...(look.scarf !== undefined || !look.hat ? SCARF(look.scarf ?? SCARVES[i % 4]) : [])]) : cat, mesh = addCat(look.short ? squat(dressed) : dressed), tag = nameTag(name, visitor);
+    if (festive && look.hat) tag.position.y = 2.75; // 모자 방울을 가리지 않게
+    mesh.add(tag); return { mesh, tag };
+  }
   function setGuests(list) {
-    for (const g of guests) { scene.remove(g.mesh); g.mesh.geometry.dispose(); if (festive) g.mesh.material.dispose(); g.tag.material.map.dispose(); g.tag.material.dispose(); }
+    guests.forEach(takeOff);
     guests = list.map(({ name, look, at, spot, tree, line, resident }, i) => {
-      const cat = catGeometry(look), dressed = festive ? THREE.mergeGeometries([cat, ...(look.hat ? HAT() : []), ...(look.scarf !== undefined || !look.hat ? SCARF(look.scarf ?? SCARVES[i % 4]) : [])]) : cat, mesh = addCat(look.short ? squat(dressed) : dressed), tag = nameTag(name);
-      if (festive && look.hat) tag.position.y = 2.75; // 모자 방울을 가리지 않게
-      mesh.add(tag); return { name, at, spot, wide: !(tree || spot || at), line, resident, mesh, tag, seed: rand(i + 700), taken: false };
+      const { mesh, tag } = dress(name, look, i);
+      return { name, at, spot, wide: !(tree || spot || at), line, resident, mesh, tag, seed: rand(i + 700), taken: false };
     });
     layout();
   }
@@ -771,6 +788,7 @@ export function createVillage({ tree: festive = false, places = [], residents: p
     setDoor, setChairs, lightWindows, setMomo: (p) => { momoPose = p; }, houses,
     setSun, scene, ground, chairs, sign, obstacles, quiet, momo, setCount, setSunrise, update, catMatrix,
     snow, catMesh: (id) => addCat(coatGeo[id]),
+    addVisitor: ({ name, look }) => ({ ...dress(name, look, 0, true), ring: addRing() }), takeOff,
     setGuests, takeGuest: (i) => { guests[i].taken = true; guests[i].now = null; return guests[i].mesh; }, get guests() { return guests; },
     get cats() { return cats; }, get count() { return count; }, get sunrise() { return sunrise; }, get gathered() { return gathered; },
   };
