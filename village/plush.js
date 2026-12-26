@@ -1,0 +1,100 @@
+// 이름표 단 고양이만 하는 손질: 둥근 귀, 앞에서도 보이는 꼬리, 코와 볼, 털실 목도리와 산타 모자, 댓글에 적힌 소품.
+// 이름 없는 주민은 수가 많아서 가벼운 모양(village.js) 그대로예요
+import * as THREE from "./three.min.js";
+import { part } from "./village.js";
+
+const ball = (r, s = 14) => new THREE.SphereGeometry(r, s, Math.round(s * 0.7));
+const lum = (c) => ((c >> 16) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11);
+export const mix = (a, b, k) => new THREE.Color(a).convertLinearToSRGB().lerp(new THREE.Color(b).convertLinearToSRGB(), k).convertSRGBToLinear().getHex();
+const curve = (pts) => new THREE.CatmullRomCurve3(pts.map((v) => new THREE.Vector3(...v)));
+
+// 굵기가 바뀌는 관. r(u)는 u(0~1) 자리의 반지름
+function tube(path, r, seg = 24, rad = 12) {
+  const g = new THREE.TubeGeometry(path, seg, 1, rad), v = g.attributes.position, c = new THREE.Vector3();
+  for (let i = 0; i < v.count; i++) { const u = Math.floor(i / (rad + 1)) / seg; path.getPointAt(u, c); const k = r(u, i % (rad + 1)); v.setXYZ(i, c.x + (v.getX(i) - c.x) * k, c.y + (v.getY(i) - c.y) * k, c.z + (v.getZ(i) - c.z) * k); }
+  g.computeVertexNormals(); return g;
+}
+
+// 끝이 둥근 귀
+const EAR = new THREE.SplineCurve([[0.245, -0.25], [0.2, -0.1], [0.135, 0.07], [0.075, 0.2], [0.035, 0.248], [0, 0.258]].map((v) => new THREE.Vector2(...v))).getPoints(9);
+export const earGeo = (k = 1) => new THREE.LatheGeometry(EAR.map((v) => v.clone().multiplyScalar(k)), 16);
+export const innerEar = (fur) => (lum(fur) < 90 ? mix(fur, 0xb07a80, 0.5) : mix(fur, 0xf29aa2, 0.55));
+
+// 몸 옆으로 나와서 앞에서도 보이는 꼬리. rings가 있으면 그 색 고리를 둘러요
+export function tailParts({ tail, long, puff = 0, rings }) {
+  const path = curve(long ? [[0.02, 0.47, -0.16], [0.34, 0.42, -0.6], [0.66, 0.5, -0.56], [0.86, 0.72, -0.46], [0.8, 1.0, -0.42], [0.92, 1.24, -0.42]]
+    : [[0.02, 0.47, -0.16], [0.32, 0.42, -0.58], [0.6, 0.5, -0.54], [0.74, 0.74, -0.46], [0.68, 0.96, -0.42]]);
+  const r = (u) => ((0.078 + 0.022 * u) + puff * Math.sin(Math.PI * Math.min(1, 0.12 + u * 0.8))) * Math.sqrt(1 - Math.max(0, (u - 0.91) / 0.09) ** 2); // 끝은 둥글게
+  const out = [part(tube(path, r, 34, 10), tail, [0, 0, 0])];
+  if (rings !== undefined) for (const u of long ? [0.42, 0.53, 0.64, 0.75, 0.86] : [0.44, 0.58, 0.72, 0.86]) {
+    const bit = curve([-0.03, -0.01, 0.01, 0.03].map((d) => path.getPointAt(Math.min(1, u + d)).toArray()));
+    out.push(part(tube(bit, () => r(Math.min(u, 0.88)) + 0.006, 3), rings, [0, 0, 0]));
+  }
+  return out;
+}
+
+const star4 = (r) => { const s = new THREE.Shape(); for (let i = 0; i < 8; i++) { const q = i % 2 ? r * 0.3 : r, a = Math.PI / 2 + i * Math.PI / 4; s[i ? "lineTo" : "moveTo"](q * Math.cos(a), q * Math.sin(a)); } return new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: false }); };
+// 리본 한쪽. 매듭 쪽은 좁고 바깥은 둥글게 부풀어요
+export const loop = (side, len, r) => {
+  const g = new THREE.SphereGeometry(1, 20, 14), v = g.attributes.position;
+  for (let i = 0; i < v.count; i++) { const t = (v.getX(i) + 1) / 2, k = r * (0.45 + 0.75 * t); v.setXYZ(i, side * t * len, v.getY(i) * k, v.getZ(i) * k * 0.5); }
+  if (side < 0) for (let i = 0, q = g.index; i < q.count; i += 3) { const a = q.getX(i); q.setX(i, q.getX(i + 1)); q.setX(i + 1, a); }
+  g.computeVertexNormals(); return g;
+};
+
+// 얼굴과 발, 댓글에 적힌 소품. cap은 얼굴 곡면에 둥근 색을 붙여요
+export function details(p, look, { cap, paw, fine, ink }) {
+  const { fur, kind, eyes, tongue, twinkle, boots, bowtie, mug, smile, magic } = look, dark = lum(fur) < 90;
+  if (!fine && !["nose", "moon", "mic", "calicoNose"].includes(kind)) p.push(part(ball(0.036), dark ? 0x9a7378 : mix(0xe58f92, fur, 0.12), [0, 1.172, 0.582], [0, 0, 0], [1.3, 0.8, 0.6])); // 코
+  if (!["blush", "milk", "persian", "mic"].includes(kind)) for (const s of [-1, 1]) cap(0.608, [s * 0.7, -0.17, 0.72, 0.125], [0, 1.2, 0.02], [1.06, 0.93, 0.93], mix(fur, 0xff7f90, dark ? 0.13 : 0.27)); // 볼
+  if (!eyes && !dark) for (const s of [-1, 1]) if (!(s > 0 && (kind === "face" || kind === "eyeHeart"))) p.push(part(ball(0.0165, 10), 0xffffff, [s * 0.211 - 0.012, 1.293, 0.571])); // 기본 눈의 반짝임
+  if (!boots) for (const s of [-1, 1]) for (const x of [-0.045, 0.045]) p.push(part(new THREE.CapsuleGeometry(0.009, 0.045, 3, 6), lum(paw) < 90 ? mix(paw, 0xffffff, 0.3) : mix(paw, 0x5a3a2a, 0.35), [s * 0.19 + x, 0.125, 0.33], [-0.25, 0, 0])); // 발가락
+  if (tongue) p.push(part(ball(0.056), 0xf58a96, [0.035, 0.965, 0.575], [0.1, 0, 0.1], [1, 1.35, 0.4]), part(new THREE.CapsuleGeometry(0.006, 0.06, 3, 6), 0xd9687a, [0.036, 0.975, 0.6], [0.1, 0, 0.1])); // 메롱
+  if (twinkle) for (const s of [-1, 1]) p.push(part(star4(0.05), 0xffffff, [s * 0.229 - 0.024, 1.292, 0.578], [-0.05, s * 0.2, 0]), part(star4(0.06), 0xfff3c4, [s * 0.36, 1.42, 0.5], [-0.3, s * 0.5, 0])); // 반짝반짝한 눈
+  if (smile) p.push(part(new THREE.SphereGeometry(0.098, 22, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), 0x7d2f38, [0, 1.112, 0.55], [0.12, 0, 0], [1.05, 0.95, 0.42]), part(ball(0.05), 0xf28a94, [0, 1.047, 0.573], [0, 0, 0], [1.05, 0.6, 0.5])); // 활짝 웃는 입
+  if (boots) for (const s of [-1, 1]) p.push(part(ball(0.185, 20), paw, [s * 0.2, 0.13, 0.2], [0, 0, 0], [1, 0.72, 1.25]), part(new THREE.CylinderGeometry(0.165, 0.155, 0.22, 24), paw, [s * 0.21, 0.24, 0.19]), part(new THREE.TorusGeometry(0.16, 0.042, 12, 28), paw, [s * 0.21, 0.35, 0.19], [Math.PI / 2, 0, 0])); // 장화
+  if (bowtie) { for (const s of [-1, 1]) p.push(part(loop(s, 0.19, 0.075), 0xb3243a, [0, 0.76, 0.42], [-0.15, 0, 0])); p.push(part(ball(0.042), 0x8c1a2e, [0, 0.76, 0.445])); }
+  if (kind === "blush") { for (const s of [-1, 1]) p.push(part(loop(s, 0.25, 0.115), 0xf27f9b, [0.3, 1.7, 0.26], [0, 0, -0.3])); p.push(part(ball(0.058), 0xd9607c, [0.3, 1.7, 0.3])); } // 귀 옆 리본
+  if (mug) { // 이장님 드릴 따뜻한 차
+    p.push(part(new THREE.CylinderGeometry(0.13, 0.115, 0.22, 26), 0xfbf4e6, [0, 0.58, 0.54]), part(new THREE.TorusGeometry(0.13, 0.014, 8, 28), 0xffffff, [0, 0.69, 0.54], [Math.PI / 2, 0, 0]), part(new THREE.CylinderGeometry(0.118, 0.118, 0.01, 24), 0xa5622f, [0, 0.685, 0.54]),
+      part(new THREE.CylinderGeometry(0.1285, 0.1225, 0.045, 26), 0xb3243a, [0, 0.57, 0.5402]));
+    for (const x of [-0.045, 0.045]) p.push(part(tube(curve([[x, 0.74, 0.56], [x + 0.025, 0.79, 0.57], [x - 0.02, 0.84, 0.585], [x + 0.01, 0.89, 0.6]]), (u) => 0.011 * Math.sin(Math.PI * (0.15 + u * 0.8)), 12, 6), 0xffffff, [0, 0, 0]));
+  }
+}
+
+// 머리 밑과 발밑을 살짝 어둡게 해서 솜인형처럼 두께가 보이게 해요
+export function shade(geo) {
+  const v = geo.attributes.position, c = geo.attributes.color;
+  for (let i = 0; i < v.count; i++) {
+    const y = v.getY(i), front = v.getZ(i) > 0.5 ? 0.3 : 1, k = 1 - front * 0.2 * Math.exp(-(((y - 0.74) / 0.1) ** 2)) - 0.16 * Math.max(0, 1 - y / 0.14);
+    c.setXYZ(i, c.getX(i) * k, c.getY(i) * k, c.getZ(i) * k);
+  }
+  return geo;
+}
+
+const knit = (g, turns, depth, R) => { // 고리를 털실처럼 꼬아요
+  const v = g.attributes.position;
+  for (let i = 0; i < v.count; i++) { const x = v.getX(i), y = v.getY(i), z = v.getZ(i), a = Math.atan2(y, x), cx = Math.cos(a) * R, cy = Math.sin(a) * R, t = Math.atan2(z, Math.hypot(x, y) - R), k = 1 + depth * Math.sin(a * turns + t); v.setXYZ(i, cx + (x - cx) * k, cy + (y - cy) * k, z * k); }
+  g.computeVertexNormals(); return g;
+};
+export const softScarf = (color) => {
+  const light = lum(color) > 150 ? mix(color, 0x8a6a4a, 0.22) : mix(color, 0xffffff, 0.72), out = [part(knit(new THREE.TorusGeometry(0.37, 0.112, 12, 96), 14, 0.055, 0.37), color, [0, 0.8, 0.02], [Math.PI / 2, 0, 0], [1, 0.95, 1])];
+  for (const [x, len, tilt, z] of [[0.13, 0.34, -0.06, 0.45], [0.25, 0.26, 0.2, 0.41]]) { // 앞으로 내린 두 가닥과 술
+    const at = (y) => [x + Math.sin(tilt) * (0.79 - y), y, z + (0.79 - y) * 0.06];
+    out.push(part(new THREE.CapsuleGeometry(0.075, len - 0.1, 6, 14), color, at(0.79 - len / 2), [-0.1, 0, tilt], [1, 1, 0.45]),
+      part(new THREE.CylinderGeometry(0.079, 0.079, 0.04, 18), light, at(0.79 - len * 0.68), [-0.1, 0, tilt], [1, 1, 0.5]));
+    for (const d of [-0.045, -0.015, 0.015, 0.045]) { const [fx, fy, fz] = at(0.79 - len - 0.02); out.push(part(new THREE.CapsuleGeometry(0.013, 0.05, 3, 6), light, [fx + d * Math.cos(tilt), fy, fz], [-0.1, 0, tilt])); }
+  }
+  return out;
+};
+const fluff = (g, amp, k = 21) => { // 솜털처럼 올록볼록
+  const v = g.attributes.position, n = g.attributes.normal;
+  for (let i = 0; i < v.count; i++) { const x = v.getX(i), y = v.getY(i), z = v.getZ(i), d = amp * (Math.sin(x * k + 1) + Math.sin(y * k + 2) + Math.sin(z * k)); v.setXYZ(i, x + n.getX(i) * d, y + n.getY(i) * d, z + n.getZ(i) * d); }
+  g.computeVertexNormals(); return g;
+};
+export const softHat = () => { // 끝이 옆으로 접힌 산타 모자
+  const path = curve([[0, 1.68, 0], [0.01, 1.9, -0.01], [0.07, 2.08, -0.01], [0.22, 2.17, 0], [0.38, 2.09, 0.03], [0.45, 1.97, 0.05]]);
+  return [part(tube(path, (u) => 0.31 * (1 - u) ** 0.8 + 0.035, 20, 16), 0xcf2438, [0, 0, 0]),
+    part(fluff(new THREE.TorusGeometry(0.3, 0.095, 12, 56), 0.0085), 0xfdfaf3, [0, 1.72, 0.005], [Math.PI / 2 - 0.05, 0, 0]),
+    part(fluff(ball(0.115, 22), 0.007, 34), 0xfdfaf3, [0.46, 1.91, 0.06])];
+};

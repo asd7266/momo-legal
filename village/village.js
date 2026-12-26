@@ -1,6 +1,7 @@
 // 고양이 마을 3D 장면. 웹앱(main.js)과 릴스가 같이 써요.
 // 모든 움직임은 시간 t(초)만으로 정해져서, 같은 t면 언제나 같은 그림이 나와요.
 import * as THREE from "./three.min.js";
+import { details, earGeo, innerEar, loop, mix, shade, softHat, softScarf, tailParts } from "./plush.js";
 
 export const COATS = {
   danpung: { name: "단풍이", fur: 0xf0b27c, mark: 0xd9803f, kind: "tabby" },
@@ -79,36 +80,37 @@ const rainbow = (geo, fur) => {
   }
   return geo;
 };
-export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true, tail = fur, eyes, camera, pack, punch, ushanka, churu, bell, boxers, long, magic, fox, darkEyes, paws }) {
-  const ball = (r, s = 20) => new THREE.SphereGeometry(r, s, Math.round(s * 0.7));
+export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true, tail = fur, eyes, camera, pack, punch, ushanka, churu, bell, boxers, long, magic, fox, darkEyes, paws, soft, mug, smile, plush, ...more }) { // plush: 이름표 단 고양이의 손질 (plush.js)
+  const ball = (r, s = 20) => new THREE.SphereGeometry(r, plush && s > 24 ? 34 : plush && s > 19 ? 28 : s, plush && s > 24 ? 24 : plush && s > 19 ? 18 : Math.round(s * 0.7));
   const ear = (side) => (kind === "calico" || kind === "calicoNose" || kind === "caliby" ? (side < 0 ? 0xe3a167 : 0x4a4440) : kind === "curry" || kind === "ears" ? mark : kind === "persian" ? 0x6b4429 : (kind === "patch" || kind === "face") && side > 0 ? mark : fur);
   const paw = paws ?? (kind === "malinois" || kind === "milk" || kind === "persian" ? mark : fur);
   const fine = kind === "curry" || kind === "milk" || kind === "persian" || (eyes && !kind); // 코와 ㅅ자 입, 귀 안쪽까지 그리는 고양이. 호떡은 코와 입술이 카레색이에요
   const p = [
     part(ball(0.42), fur, [0, 0.48, 0], [0, 0, 0], [1, 1.1, 0.9]),
     part(ball(0.6, 26), fur, [0, 1.2, 0.02], [0, 0, 0], [1.06, 0.93, 0.93]),
-    part(long ? new THREE.CapsuleGeometry(0.075, 1, 4, 8, 14).translate(0, 0.275, 0) : new THREE.CapsuleGeometry(0.075, 0.45, 4, 8), tail, [0.12, 0.5, -0.5], [-0.7, 0, -0.35]),
-    ...(fine ? [-1, 1].map((s) => part(new THREE.TorusGeometry(0.05, kind === "curry" ? 0.021 : 0.014, 6, 12, Math.PI * 0.85), kind === "curry" ? 0xe8980f : ink, [s * 0.049, 1.115, 0.578], [0.1, s * 0.08, Math.PI * (s < 0 ? 1.05 : 1.1)]))
+    ...(plush ? tailParts({ tail: kind === "persian" ? 0x6b4429 : tail, long, puff: kind === "persian" || kind === "fluffy" ? 0.075 : soft ? 0.045 : 0, rings: kind === "tiger" || kind === "caliby" || kind === "bengal" ? mark : undefined })
+      : [part(long ? new THREE.CapsuleGeometry(0.075, 1, 4, 8, 14).translate(0, 0.275, 0) : new THREE.CapsuleGeometry(0.075, 0.45, 4, 8), tail, [0.12, 0.5, -0.5], [-0.7, 0, -0.35])]),
+    ...(smile ? [] : fine ? [-1, 1].map((s) => part(new THREE.TorusGeometry(0.05, kind === "curry" ? 0.021 : 0.014, 6, 12, Math.PI * 0.85), kind === "curry" ? 0xe8980f : ink, [s * 0.049, 1.115, 0.578], [0.1, s * 0.08, Math.PI * (s < 0 ? 1.05 : 1.1)]))
       : kind === "mic" ? [-1, 1].map((s) => part(new THREE.TorusGeometry(0.066, 0.02, 8, 16, Math.PI), 0x1f1c1a, [s * 0.066, 1.1, 0.592], [0.08, s * 0.1, Math.PI])) // 3을 눕힌 모양 입
       : [part(new THREE.TorusGeometry(0.1, 0.024, 6, 12, Math.PI * 0.8), ink, [0, 1.09, 0.565], [-0.12, 0, Math.PI * 1.1])]),
   ];
   if (fox) for (const s of [-1, 1]) p.push( // 크고 뾰족한 여우 귀
     part(new THREE.ConeGeometry(0.27, 0.86, 24), fur, [s * 0.4, 1.9, 0], [0, 0, s * -0.3], [1, 1, 0.6]), part(new THREE.ConeGeometry(0.175, 0.62, 24), 0xfff6e6, [s * 0.385, 1.86, 0.085], [0, 0, s * -0.3], [1, 1, 0.55]));
-  else if (ears) for (const s of [-1, 1]) p.push(part(new THREE.ConeGeometry(0.24, 0.5, 14), ear(s), [s * (ushanka ? 0.41 : 0.36), ushanka ? 1.95 : 1.76, 0], [0, 0, s * -0.34], [1, 1, 0.7]));
+  else if (ears) for (const s of [-1, 1]) p.push(part(plush ? earGeo() : new THREE.ConeGeometry(0.24, 0.5, 14), ear(s), [s * (ushanka ? 0.41 : 0.36), ushanka ? 1.95 : 1.76, 0], [0, 0, s * -0.34], [1, 1, 0.7]));
   for (const s of [-1, 1]) p.push(
-    part(ball(punch && s > 0 ? 0.15 : 0.13, 12), paw, punch && s > 0 ? [0.5, 0.86, 0.5] : camera || pack ? [s * 0.25, 0.56, 0.44] : [s * 0.38, 0.62, 0.2]),
+    part(ball(punch && s > 0 ? 0.15 : 0.13, 12), paw, punch && s > 0 ? [0.5, 0.86, 0.5] : camera || pack || mug ? [s * 0.25, 0.56, 0.44] : [s * 0.38, 0.62, 0.2]),
     part(ball(0.16, 12), paw, [s * 0.19, 0.12, 0.14], [0, 0, 0], [1, 0.75, 1.25]),
     ...(eyes ? [] : [part(new THREE.CapsuleGeometry(0.042, 0.075, 4, 8), (kind === "face" || kind === "eyeHeart") && s > 0 ? 0xf4efe8 : ink, [s * 0.21, 1.25, 0.548], [-0.05, s * 0.35, 0], [1, 1, 0.6])]),
   );
   if (eyes) eyes.forEach((c, i) => { const s = i ? 1 : -1; p.push( // 눈동자 색. 화면에서 왼쪽, 오른쪽 차례예요
     ...(kind === "blush" ? [part(ball(0.1, 16), c, [s * 0.21, 1.25, 0.515], [-0.05, s * 0.35, 0], [1, 1.3, 0.6]), part(ball(0.032, 10), 0xffffff, [s * 0.215 - 0.025, 1.3, 0.572])] // 큰 눈의 반짝임
       : darkEyes ? [part(ball(0.125, 22), 0x1f1c1a, [s * 0.225, 1.25, 0.5], [-0.05, s * 0.38, 0], [1, 1.12, 0.6]), part(ball(0.098, 20), c, [s * 0.229, 1.25, 0.528], [-0.05, s * 0.38, 0], [1, 1.12, 0.6]), // 역안: 흰자가 까맣고 눈동자가 커요
-        part(ball(0.05, 16), 0x1f1c1a, [s * 0.233, 1.25, 0.563], [-0.05, s * 0.38, 0], [1, 1.12, 0.6]), part(ball(0.028, 10), 0xffffff, [s * 0.233 - 0.034, 1.295, 0.585]), part(ball(0.014, 8), 0xffffff, [s * 0.233 + 0.03, 1.212, 0.588])]
-      : fine ? [part(ball(0.108, 18), c, [s * 0.225, 1.25, 0.505], [-0.05, s * 0.38, 0], [1, 1.12, 0.6]), part(ball(0.08, 16), 0x1f1c1a, [s * 0.229, 1.252, 0.533], [-0.05, s * 0.38, 0], [1, 1.12, 0.6]),
+        part(ball(0.066, 16), 0x1f1c1a, [s * 0.233, 1.25, 0.559], [-0.05, s * 0.38, 0], [1, 1.12, 0.6]), part(ball(0.028, 10), 0xffffff, [s * 0.233 - 0.034, 1.295, 0.585]), part(ball(0.014, 8), 0xffffff, [s * 0.233 + 0.03, 1.212, 0.588])]
+      : fine || plush ? [part(ball(0.108, 18), c, [s * 0.225, 1.25, 0.505], [-0.05, s * 0.38, 0], [1, 1.12, 0.6]), part(ball(0.08, 16), 0x1f1c1a, [s * 0.229, 1.252, 0.533], [-0.05, s * 0.38, 0], [1, 1.12, 0.6]),
         part(ball(0.026, 10), 0xffffff, [s * 0.229 - 0.026, 1.295, 0.58]), part(ball(0.013, 8), 0xffffff, [s * 0.229 + 0.026, 1.215, 0.583])]
       : [part(ball(0.09, 16), c, [s * 0.21, 1.25, 0.522], [-0.05, s * 0.35, 0], [1, 1.2, 0.6]), // 색은 가장자리에만. 까만 눈동자가 작으면 무서워 보여요
         part(ball(0.06, 14), 0x1f1c1a, [s * 0.217, 1.262, 0.552], [-0.05, s * 0.35, 0], [1, 1.2, 0.6]), part(ball(0.021, 8), 0xffffff, [s * 0.217 - 0.022, 1.3, 0.588])])); });
-  if (kind === "blush") { // 귀 옆 리본
+  if (kind === "blush" && !plush) { // 귀 옆 리본
     for (const s of [-1, 1]) p.push(part(new THREE.ConeGeometry(0.13, 0.22, 12), 0xf27f9b, [0.3 + s * 0.12, 1.7, 0.27], [0, 0, s * Math.PI / 2 - 0.3], [1, 1, 0.5]));
     p.push(part(ball(0.065, 12), 0xe0607f, [0.3, 1.7, 0.29]));
   }
@@ -129,7 +131,7 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
     const ring = (r, y, from, len, scale) => p.push(part(band(r - 0.022, len).rotateZ(from).rotateX(Math.PI / 2), mark, [0, y, scale[2] === 0.93 ? 0.02 : 0], [0, 0, 0], scale));
     for (const [y, len] of [[1.2, 0.75], [1.04, 0.65]]) for (const from of [-0.05, Math.PI + 0.05 - len]) ring(0.6 * Math.sqrt(1 - ((y - 1.2) / 0.558) ** 2), y, from, len, [1.06, 1, 0.93]);
     for (const [y, more] of [[0.32, 0.45], [0.48, 0.6], [0.64, 0.4]]) ring(0.42 * Math.sqrt(1 - ((y - 0.48) / 0.462) ** 2), y, Math.PI - more, Math.PI + more * 2, [1, 1, 0.9]);
-    for (const y of [-0.02, 0.12, 0.25]) p.push(part(new THREE.TorusGeometry(0.072, 0.018, 6, 14).rotateX(Math.PI / 2).translate(0, y, 0), mark, [0.12, 0.5, -0.5], [-0.7, 0, -0.35]));
+    if (!plush) for (const y of [-0.02, 0.12, 0.25]) p.push(part(new THREE.TorusGeometry(0.072, 0.018, 6, 14).rotateX(Math.PI / 2).translate(0, y, 0), mark, [0.12, 0.5, -0.5], [-0.7, 0, -0.35]));
   }
   if (camera) p.push( // 두 발로 든 카메라
     part(new THREE.BoxGeometry(0.4, 0.25, 0.14), 0x2f3036, [0, 0.6, 0.53]), part(new THREE.BoxGeometry(0.402, 0.07, 0.142), 0xd9dade, [0, 0.7, 0.53]),
@@ -166,7 +168,7 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
   }
   if (fine) {
     p.push(part(ball(kind ? 0.046 : 0.036, 12), kind === "curry" ? 0xe8980f : kind ? 0xe08a80 : 0x6b5558, [0, 1.17, 0.592], [0, 0, 0], [1.2, 0.75, 0.6])); // 코
-    if (!fox) for (const s of [-1, 1]) p.push(part(new THREE.ConeGeometry(0.15, 0.34, 12), kind ? 0xf6c3b4 : 0x6b5558, [s * 0.35, 1.76, 0.085], [0, 0, s * -0.34], [1, 1, 0.7])); // 귀 안쪽
+    if (!fox && !plush) for (const s of [-1, 1]) p.push(part(new THREE.ConeGeometry(0.15, 0.34, 12), kind ? 0xf6c3b4 : 0x6b5558, [s * 0.35, 1.76, 0.085], [0, 0, s * -0.34], [1, 1, 0.7])); // 귀 안쪽
   }
   if (kind === "heart") { // 배의 하얀 하트
     const h = new THREE.Shape(); h.moveTo(0, -0.15); h.bezierCurveTo(-0.3, 0.05, -0.13, 0.22, 0, 0.09); h.bezierCurveTo(0.13, 0.22, 0.3, 0.05, 0, -0.15);
@@ -178,30 +180,30 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
     cap(0.43, [-0.6, 0.1, -0.75, 0.8], [0, 0.48, 0], [1, 1.1, 0.9], 0x6b4429);
     for (const s of [-1, 1]) for (const [x, y, r] of [[0.53, 1.06, 0.16], [0.44, 0.9, 0.15]]) p.push(part(ball(r, 16), fur, [s * x, y, 0.12]));
     for (const [x, y, z, r] of [[-0.2, 0.7, 0.26, 0.15], [0.2, 0.7, 0.26, 0.15], [-0.09, 0.62, 0.32, 0.15], [0.09, 0.62, 0.32, 0.15], [0, 0.52, 0.31, 0.13]]) p.push(part(ball(r, 16), mark, [x, y, z], [0, 0, 0], [1, 1, 0.75]));
-    p.push(part(ball(0.17, 14), 0x6b4429, [0.2, 0.72, -0.66], [-0.7, 0, -0.35], [1, 1.7, 1]));
+    if (!plush) p.push(part(ball(0.17, 14), 0x6b4429, [0.2, 0.72, -0.66], [-0.7, 0, -0.35], [1, 1.7, 1]));
   }
-  if (kind === "fluffy") { // 온몸이 구름처럼 뭉실한 긴 털. 얼굴 앞은 매끈하게 남겨요
+  if (kind === "fluffy" || soft) { // 온몸이 구름처럼 뭉실한 긴 털. 얼굴 앞은 매끈하게 남겨요
     const cloud = (r, n, amp, face) => {
       const geo = new THREE.SphereGeometry(r, face ? 44 : 30, face ? 30 : 20), v = geo.attributes.position, d = new THREE.Vector3(), size = 2.5 / Math.sqrt(n);
       const tufts = Array.from({ length: n }, (_, i) => { const y = 1 - (2 * i + 1) / n, q = Math.sqrt(1 - y * y), a = i * 2.39996; return new THREE.Vector3(q * Math.cos(a), y, q * Math.sin(a)); });
       for (let i = 0; i < v.count; i++) {
         d.fromBufferAttribute(v, i).normalize();
         const near = Math.min(...tufts.map((q) => q.angleTo(d))) / size, bump = Math.sqrt(Math.max(0, 1 - near * near));
-        const bare = face ? THREE.MathUtils.smoothstep(d.z - Math.max(0, d.y) * 0.25, 0.45, 0.68) : 0;
-        d.multiplyScalar(r * (1 + amp * bump - bare * (amp + 0.08))); v.setXYZ(i, d.x, d.y, d.z);
+        const bare = face ? THREE.MathUtils.smoothstep(d.z - Math.max(0, d.y) * 0.25, plush ? 0.3 : 0.45, plush ? 0.75 : 0.68) : 0;
+        d.multiplyScalar(r * (plush ? 1 + amp * bump * (1 - bare) - bare * 0.01 : 1 + amp * bump - bare * (amp + 0.08))); v.setXYZ(i, d.x, d.y, d.z);
       }
       geo.computeVertexNormals(); return geo;
     };
     p.push(part(cloud(0.6, 60, 0.14, true), fur, [0, 1.2, 0.02], [0, 0, 0], [1.06, 0.93, 0.93]),
       part(cloud(0.42, 44, 0.16), fur, [0, 0.48, 0], [0, 0, 0], [1, 1.1, 0.9]),
-      part(cloud(0.24, 26, 0.2), mark, [0, 0.68, 0.24], [0.2, 0, 0], [1.15, 0.85, 0.8]),
-      part(cloud(0.2, 26, 0.2), tail, [0.19, 0.66, -0.63], [-0.7, 0, -0.35], [1, 1.6, 1]));
+      part(cloud(0.24, 26, 0.2), soft ? mix(fur, 0xffffff, 0.5) : mark, [0, 0.68, 0.24], [0.2, 0, 0], [1.15, 0.85, 0.8]));
+    if (!plush) p.push(part(cloud(0.2, 26, 0.2), tail, [0.19, 0.66, -0.63], [-0.7, 0, -0.35], [1, 1.6, 1]));
   }
   if (kind === "bengal") { // 벵갈: 속이 연한 표범 무늬와 꼬리 고리
     for (const [x, r] of [[0, 0.54], [-0.13, 0.528], [0.13, 0.528]]) p.push(part(band(r, 1.3), mark, [x, 1.2, 0.02], [0, -Math.PI / 2, x ? 0.42 : 0.46]));
     for (const [x, y, z, size] of BENGAL_HEAD) { cap(0.611, [x, y, z, size], [0, 1.2, 0.02], [1.06, 0.93, 0.93]); cap(0.616, [x, y, z, size * 0.5], [0, 1.2, 0.02], [1.06, 0.93, 0.93], 0xb87333); }
     for (const [x, y, z, size] of BENGAL_BODY) { cap(0.428, [x, y, z, size], [0, 0.48, 0], [1, 1.1, 0.9]); cap(0.433, [x, y, z, size * 0.5], [0, 0.48, 0], [1, 1.1, 0.9], 0xb87333); }
-    for (const y of long ? [0.05, 0.2, 0.35, 0.5, 0.65] : [-0.02, 0.12, 0.25]) p.push(part(new THREE.TorusGeometry(0.072, 0.02, 6, 14).rotateX(Math.PI / 2).translate(0, y, 0), mark, [0.12, 0.5, -0.5], [-0.7, 0, -0.35]));
+    if (!plush) for (const y of long ? [0.05, 0.2, 0.35, 0.5, 0.65] : [-0.02, 0.12, 0.25]) p.push(part(new THREE.TorusGeometry(0.072, 0.02, 6, 14).rotateX(Math.PI / 2).translate(0, y, 0), mark, [0.12, 0.5, -0.5], [-0.7, 0, -0.35]));
   }
   if (bell) p.push( // 방울 달린 노란 목걸이
     part(new THREE.TorusGeometry(0.36, 0.045, 10, 36), 0xffd23f, [0, 0.76, 0.02], [Math.PI / 2 + 0.12, 0, 0], [1.05, 1, 1]),
@@ -237,7 +239,7 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
       const h = new THREE.Shape(); for (let i = 0; i < 10; i++) { const q = i % 2 ? r * 0.5 : r, a = Math.PI / 2 + i * Math.PI / 5; h[i ? "lineTo" : "moveTo"](q * Math.cos(a), q * Math.sin(a)); } h.closePath();
       return part(new THREE.ExtrudeGeometry(h, { depth: r * 0.25, bevelEnabled: true, bevelSize: r * 0.12, bevelThickness: r * 0.12, bevelSegments: 3 }), gold, ...at);
     };
-    const bow = (x, y, z, k, rot = 0) => { for (const s of [-1, 1]) p.push(part(new THREE.ConeGeometry(0.13 * k, 0.24 * k, 16).rotateZ(s * Math.PI / 2).translate(s * 0.12 * k, 0, 0), pink, [x, y, z], [0, 0, rot], [1, 1, 0.55])); };
+    const bow = (x, y, z, k, rot = 0) => { for (const s of [-1, 1]) p.push(part(loop(s, 0.25 * k, 0.12 * k), pink, [x, y, z], [0, 0, rot])); };
     const wrap = (from, len, rows) => new THREE.LatheGeometry(rows.map((v) => new THREE.Vector2(...v)), 60, from, len); // 앞뒤가 다 있는 얇은 천
     p.push(part(new THREE.TorusGeometry(0.575, 0.024, 8, 40, Math.PI - 0.7).rotateZ(0.35), gold, [0, 1.2, 0.03], [0.62, 0, 0], [1.06, 1, 1]), star(0.1, [0, 1.655, 0.36], [-0.5, 0, 0]));
     for (const s of [-1, 1]) { bow(s * 0.44, 1.66, 0.2, 1, s * -0.45); p.push(part(ball(0.055, 14), gold, [s * 0.44, 1.66, 0.25])); }
@@ -292,8 +294,12 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
     part(new THREE.SphereGeometry(0.427, 16, 10, 4.1, 1.5, 0.7, 1.1), mark, [0, 0.48, 0], [0, 0, 0], [1, 1.1, 0.9]),
     part(new THREE.SphereGeometry(0.427, 16, 10, 0.2, 0.9, 1, 0.9), mark, [0, 0.48, 0], [0, 0, 0], [1, 1.1, 0.9]));
   if (sash) p.push(part(new THREE.TorusGeometry(0.44, 0.055, 6, 26), 0xf4ead8, [0, 0.52, 0], [Math.PI / 2, 0.75, 0], [1, 0.92, 1.6]));
-  const cat = THREE.mergeGeometries(p);
-  return kind === "rainbow" ? rainbow(cat, fur) : cat;
+  if (plush) {
+    if (!fox && !(kind === "malinois")) for (const s of [-1, 1]) p.push(part(earGeo(0.64), innerEar(ear(s)), [s * (ushanka ? 0.4 : 0.352), ushanka ? 1.94 : 1.75, 0.082], [0, 0, s * -0.34], [1, 1, 0.7])); // 귀 안쪽
+    details(p, { fur, kind, eyes, mug, smile, magic, ...more }, { cap, paw, fine, ink });
+  }
+  const cat = THREE.mergeGeometries(p), dyed = kind === "rainbow" ? rainbow(cat, fur) : cat;
+  return plush ? shade(dyed) : dyed;
 }
 
 // 크리스마스 옷: 산타 모자와 목도리
@@ -303,6 +309,11 @@ export const HAT = () => [
   part(new THREE.SphereGeometry(0.1, 10, 8), 0xfbfaf8, [0.1, 2.32, 0]),
 ];
 const SCARVES = [0xd8263c, 0x2f8a5a, 0x3c6fc4, 0xf2b233];
+// 이름표 단 고양이 한 마리를 옷까지 입혀요. i는 목도리 색 차례
+export const dressed = (look, i, festive = true) => {
+  const g = !festive ? catGeometry(look) : THREE.mergeGeometries([catGeometry(look), ...(look.hat ? (look.plush ? softHat : HAT)() : []), ...(!look.magic && (look.scarf !== undefined || !look.hat) ? (look.plush ? softScarf : SCARF)(look.scarf ?? SCARVES[i % 4]) : [])]);
+  return look.short ? squat(g) : look.long ? stretch(g) : g;
+};
 const SCARF = (color) => [
   part(new THREE.TorusGeometry(0.37, 0.095, 8, 22), color, [0, 0.82, 0.02], [Math.PI / 2, 0, 0], [1, 0.95, 1]),
   part(new THREE.BoxGeometry(0.17, 0.42, 0.07), color, [0.17, 0.6, 0.42], [-0.15, 0, 0.1]),
@@ -344,6 +355,7 @@ function walkingMat() {
   mat.userData.gait = gait.value;
   mat.onBeforeCompile = (s) => {
     s.uniforms.gait1 = gait;
+    s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", `outgoingLight += (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) * pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.5) * 0.45; // 가장자리가 솜털처럼 보송하게\n#include <opaque_fragment>`);
     s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>
       #ifdef USE_INSTANCING
         attribute vec2 gait;
@@ -704,7 +716,7 @@ export function createVillage({ tree: festive = false, places = [], residents: p
   }
   function takeOff({ mesh, tag, ring }) { scene.remove(mesh); if (ring) scene.remove(ring); mesh.geometry.dispose(); if (festive) mesh.material.dispose(); tag.material.map.dispose(); tag.material.dispose(); }
   function dress(name, look, i, visitor) {
-    const cat = catGeometry(look), dressed = festive ? THREE.mergeGeometries([cat, ...(look.hat ? HAT() : []), ...(look.scarf !== undefined || !look.hat ? SCARF(look.scarf ?? SCARVES[i % 4]) : [])]) : cat, mesh = addCat(look.short ? squat(dressed) : look.long ? stretch(dressed) : dressed), tag = nameTag(name, visitor);
+    const mesh = addCat(dressed(look, i, festive)), tag = nameTag(name, visitor);
     if (festive && look.hat) tag.position.y = 2.75; // 모자 방울을 가리지 않게
     if (look.long) tag.position.y += LONGER;
     mesh.add(tag); return { mesh, tag };
