@@ -39,7 +39,7 @@
   { "name": "양말이", "fur": "#ffffff", "pattern": "귀", "patternColor": "#2b2a2c", "paws": "#2b2a2c", "hat": true, "scarf": "#d8263c", "resident": true },
   { "name": "유즈", "fur": "#2b2a2c", "pattern": "턱시도", "patternColor": "#ffffff", "paws": "#ffffff", "hat": true, "resident": true },
   { "name": "하트", "fur": "#ffffff", "pattern": "눈 하트", "patternColor": "#2b2a2c", "hat": true, "resident": true },
-  { "name": "레몬", "fur": "#ffe45c", "scarf": "#2f8a5a", "resident": true },
+  { "name": "레몬", "fur": "#f6cd4c", "tail": "#ffffff", "fox": true, "eyes": ["#a774f2", "#a774f2"], "darkEyes": true, "scarf": "#2f8a5a", "resident": true },
   { "name": "쿠키", "fur": "#fffaf2", "pattern": "고등어 삼색", "patternColor": "#7d766e", "scarf": "#3c6fc4", "resident": true },
   { "name": "하양이", "fur": "#ffffff", "pattern": "복슬복슬", "patternColor": "#eef3fa", "hat": true, "resident": true },
   { "name": "똥똥이", "fur": "#8a5a38", "pattern": "우유 입가", "patternColor": "#ffffff", "scarf": "#d8263c", "resident": true },
@@ -51,5 +51,7 @@
   { "name": "츄르", "fur": "#9a9da3", "eyes": ["#5fc46a", "#5fc46a"], "churu": true, "scarf": "#2f8a5a", "resident": true },
   { "name": "지똥이", "fur": "#ffffff", "pattern": "귀", "patternColor": "#2b2a2c", "scarf": "#2f8a5a", "resident": true },
   { "name": "백설기", "fur": "#ffffff", "tail": "#2b2a2c", "hat": true, "scarf": "#d8263c", "resident": true },
-  { "name": "사월이", "fur": "#dda25c", "pattern": "벵갈", "patternColor": "#54301a", "long": true, "bell": true, "boxers": true, "hat": true, "resident": true }
+  { "name": "사월이", "fur": "#dda25c", "pattern": "벵갈", "patternColor": "#54301a", "long": true, "bell": true, "boxers": true, "hat": true, "resident": true },
+  { "name": "다현", "fur": "#ecd3ad", "magic": true, "scarf": "#f58fb8", "resident": true },
+  { "name": "다미", "fur": "#2b2a2c", "pattern": "헤드셋 턱시도", "patternColor": "#ffffff", "paws": "#ffffff", "hat": true, "resident": true }
 ]

@@ -1,7 +1,7 @@
 // 댓글로 신청한 고양이 목록(guests.json)을 읽어요. 잘못 적은 고양이는 빼고 이유를 알려요
 export const MAX_GUESTS = 60;
-export const PATTERNS = { "없음": undefined, "줄무늬": "tabby", "삼색": "calico", "얼룩": "patch", "이마 줄": "stripe", "별": "star", "얼굴 얼룩": "face", "말리노이즈": "malinois", "턱시도": "tux", "볼터치": "blush", "카레 콧등": "curry", "우유 입가": "milk", "온몸 줄무늬": "tiger", "빡빡머리": "buzz", "눈썹 점": "brow", "센 눈썹": "tough", "하트": "heart", "페르시안": "persian", "넥타이": "tie", "배": "belly", "원시인 옷": "cave", "코 점": "moon", "점박이": "dots", "볼 점": "mole", "삼색 코 점": "calicoNose", "무지개": "rainbow", "귀": "ears", "눈 하트": "eyeHeart", "고등어 삼색": "caliby", "복슬복슬": "fluffy", "코": "nose", "벵갈": "bengal" };
-export const ASKED = ["얼굴 얼룩", "말리노이즈", "턱시도", "볼터치", "카레 콧등", "우유 입가", "온몸 줄무늬", "빡빡머리", "눈썹 점", "센 눈썹", "하트", "페르시안", "넥타이", "배", "원시인 옷", "코 점", "점박이", "볼 점", "삼색 코 점", "무지개", "귀", "눈 하트", "고등어 삼색", "복슬복슬", "코", "벵갈"]; // 댓글로 신청한 고양이만 써요
+export const PATTERNS = { "없음": undefined, "줄무늬": "tabby", "삼색": "calico", "얼룩": "patch", "이마 줄": "stripe", "별": "star", "얼굴 얼룩": "face", "말리노이즈": "malinois", "턱시도": "tux", "볼터치": "blush", "카레 콧등": "curry", "우유 입가": "milk", "온몸 줄무늬": "tiger", "빡빡머리": "buzz", "눈썹 점": "brow", "센 눈썹": "tough", "하트": "heart", "페르시안": "persian", "넥타이": "tie", "배": "belly", "원시인 옷": "cave", "코 점": "moon", "점박이": "dots", "볼 점": "mole", "삼색 코 점": "calicoNose", "무지개": "rainbow", "귀": "ears", "눈 하트": "eyeHeart", "고등어 삼색": "caliby", "복슬복슬": "fluffy", "코": "nose", "벵갈": "bengal", "헤드셋 턱시도": "mic" };
+export const ASKED = ["얼굴 얼룩", "말리노이즈", "턱시도", "볼터치", "카레 콧등", "우유 입가", "온몸 줄무늬", "빡빡머리", "눈썹 점", "센 눈썹", "하트", "페르시안", "넥타이", "배", "원시인 옷", "코 점", "점박이", "볼 점", "삼색 코 점", "무지개", "귀", "눈 하트", "고등어 삼색", "복슬복슬", "코", "벵갈", "헤드셋 턱시도"]; // 댓글로 신청한 고양이만 써요
 const HEX = /^#[0-9a-f]{6}$/i;
 const num = (hex) => parseInt(hex.slice(1), 16);
 const bright = (hex) => { const n = num(hex); return (n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11; };
@@ -16,7 +16,7 @@ function problem(g) {
   if (g.resident !== undefined && typeof g.resident !== "boolean") return "resident는 true나 false예요";
   if (PATTERNS[g.pattern] && !["삼색", "무지개"].includes(g.pattern) && !HEX.test(g.patternColor)) return 'patternColor를 "#d9803f"처럼 적어요';
   if (g.camera !== undefined && typeof g.camera !== "boolean") return "camera는 true나 false예요";
-  for (const k of ["pack", "punch", "ushanka", "churu", "short", "long", "bell", "boxers", "tree"]) if (g[k] !== undefined && typeof g[k] !== "boolean") return `${k}는 true나 false예요`;
+  for (const k of ["pack", "punch", "ushanka", "churu", "short", "long", "bell", "boxers", "magic", "fox", "darkEyes", "tree"]) if (g[k] !== undefined && typeof g[k] !== "boolean") return `${k}는 true나 false예요`;
   if (g.hat !== undefined && typeof g.hat !== "boolean") return "hat은 true나 false예요";
   if (g.scarf !== undefined && !HEX.test(g.scarf)) return 'scarf는 "#2f8a5a"처럼 적어요';
   if (g.eyes !== undefined && !(Array.isArray(g.eyes) && g.eyes.length === 2 && g.eyes.every((e) => HEX.test(e)))) return 'eyes는 ["#ef8a2c", "#a9d14b"]처럼 두 눈을 적어요';
@@ -33,7 +33,7 @@ export function readGuests(raw) {
     const kind = PATTERNS[g.pattern];
     guests.push({ name: g.name.trim(), resident: g.resident === true, spot: g.spot, tree: g.tree === true, css: g.fur, look: {
       fur: num(g.fur), kind, tail: num(g.tail ?? g.fur), mark: kind && g.patternColor ? num(g.patternColor) : undefined,
-      eyes: g.eyes?.map(num), scarf: g.scarf && num(g.scarf), camera: g.camera, pack: g.pack, punch: g.punch, ushanka: g.ushanka, churu: g.churu, short: g.short, long: g.long, bell: g.bell, boxers: g.boxers, paws: g.paws && num(g.paws), hat: g.hat, ink: bright(g.fur) < 90 ? 0xf4efe8 : undefined, // 어두운 고양이는 눈이 밝아야 보여요
+      eyes: g.eyes?.map(num), scarf: g.scarf && num(g.scarf), camera: g.camera, pack: g.pack, punch: g.punch, ushanka: g.ushanka, churu: g.churu, short: g.short, long: g.long, bell: g.bell, boxers: g.boxers, magic: g.magic, fox: g.fox, darkEyes: g.darkEyes, paws: g.paws && num(g.paws), hat: g.hat, ink: bright(g.fur) < 90 ? 0xf4efe8 : undefined, // 어두운 고양이는 눈이 밝아야 보여요
     } });
   });
   guests.sort((a, b) => b.resident - a.resident); // 해돋이 때 주민이 의자에 먼저 앉아요
