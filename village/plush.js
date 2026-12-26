@@ -75,12 +75,23 @@ export function torbie(fur, mark) {
   return [body, head];
 }
 
+// 반반: 털색 반쪽과 무늬 색 반쪽을 맞붙여요. 높이마다 조금씩 돌려서 경계가 자연스럽게 휘어요. 입가는 털색으로 남겨서 입이 보여요
+export function half(fur, mark) {
+  const side = (r, seg, color, at, size, bend) => {
+    const g = new THREE.SphereGeometry(r, seg, seg * 2, color === mark ? Math.PI / 2 : Math.PI * 1.5, Math.PI), turn = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+    for (const v of [g.attributes.position, g.attributes.normal]) for (let i = 0; i < v.count; i++) { turn.fromBufferAttribute(v, i); const y = turn.y / turn.length(); turn.applyAxisAngle(up, bend * Math.sin(y * 3 + 0.6) + 0.025 * Math.sin(y * 13)); v.setXYZ(i, turn.x, turn.y, turn.z); }
+    return part(g, color, at, [0, 0, 0], size);
+  };
+  const muzzle = new THREE.SphereGeometry(0.605, 48, 12, 0, Math.PI * 2, 0, 0.4).rotateX(Math.PI / 2 + 0.3);
+  return [fur, mark].flatMap((c) => [side(0.42, 18, c, [0, 0.48, 0], [1, 1.1, 0.9], -0.16), side(0.6, 24, c, [0, 1.2, 0.02], [1.06, 0.93, 0.93], 0.1)]).concat(part(muzzle, fur, [0, 1.2, 0.02], [0, 0, 0], [1.06, 0.93, 0.93]));
+}
+
 // 얼굴과 발, 댓글에 적힌 소품. cap은 얼굴 곡면에 둥근 색을 붙여요
 export function details(p, look, { cap, paw, fine, ink }) {
   const { fur, kind, eyes, tongue, twinkle, boots, bowtie, mug, smile, magic } = look, dark = lum(fur) < 90;
   if (!fine && !["nose", "moon", "mic", "calicoNose"].includes(kind)) p.push(part(ball(0.036), dark ? 0x9a7378 : mix(0xe58f92, fur, 0.12), [0, 1.172, 0.582], [0, 0, 0], [1.3, 0.8, 0.6])); // 코
-  if (!["blush", "milk", "persian", "mic"].includes(kind)) for (const s of [-1, 1]) cap(0.608, [s * 0.7, -0.17, 0.72, 0.125], [0, 1.2, 0.02], [1.06, 0.93, 0.93], mix(kind === "torbie" ? 0xfffaf2 : fur, 0xff7f90, dark ? 0.13 : 0.27)); // 볼
-  if (!eyes && !dark) for (const s of [-1, 1]) if (!(s > 0 && (kind === "face" || kind === "eyeHeart"))) p.push(part(ball(0.0165, 10), 0xffffff, [s * 0.211 - 0.012, 1.293, 0.571])); // 기본 눈의 반짝임
+  if (!["blush", "milk", "persian", "mic"].includes(kind)) for (const s of [-1, 1]) cap(0.608, [s * 0.7, -0.17, 0.72, 0.125], [0, 1.2, 0.02], [1.06, 0.93, 0.93], kind === "half" && s > 0 ? mix(look.mark, 0xff7f90, 0.2) : mix(kind === "torbie" ? 0xfffaf2 : fur, 0xff7f90, dark ? 0.13 : 0.27)); // 볼
+  if (!eyes && !dark) for (const s of [-1, 1]) if (!(s > 0 && ["face", "eyeHeart", "half"].includes(kind))) p.push(part(ball(0.0165, 10), 0xffffff, [s * 0.211 - 0.012, 1.293, 0.571])); // 기본 눈의 반짝임
   if (!boots) for (const s of [-1, 1]) for (const x of [-0.045, 0.045]) p.push(part(new THREE.CapsuleGeometry(0.009, 0.045, 3, 6), lum(paw) < 90 ? mix(paw, 0xffffff, 0.3) : mix(paw, 0x5a3a2a, 0.35), [s * 0.19 + x, 0.125, 0.33], [-0.25, 0, 0])); // 발가락
   if (tongue) p.push(part(ball(0.056), 0xf58a96, [0.035, 0.965, 0.575], [0.1, 0, 0.1], [1, 1.35, 0.4]), part(new THREE.CapsuleGeometry(0.006, 0.06, 3, 6), 0xd9687a, [0.036, 0.975, 0.6], [0.1, 0, 0.1])); // 메롱
   if (twinkle) for (const s of [-1, 1]) p.push(part(star4(0.05), 0xffffff, [s * 0.229 - 0.024, 1.292, 0.578], [-0.05, s * 0.2, 0]), part(star4(0.06), 0xfff3c4, [s * 0.36, 1.42, 0.5], [-0.3, s * 0.5, 0])); // 반짝반짝한 눈

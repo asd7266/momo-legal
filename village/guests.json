@@ -53,5 +53,6 @@
   { "name": "백설기", "fur": "#ffffff", "tail": "#2b2a2c", "hat": true, "scarf": "#d8263c", "resident": true },
   { "name": "사월이", "fur": "#dda25c", "pattern": "벵갈", "patternColor": "#54301a", "long": true, "bell": true, "boxers": true, "hat": true, "resident": true },
   { "name": "다현", "fur": "#ecd3ad", "magic": true, "scarf": "#f58fb8", "resident": true },
-  { "name": "다미", "fur": "#2b2a2c", "pattern": "헤드셋 턱시도", "patternColor": "#ffffff", "paws": "#ffffff", "hat": true, "resident": true }
+  { "name": "다미", "fur": "#2b2a2c", "pattern": "헤드셋 턱시도", "patternColor": "#ffffff", "paws": "#ffffff", "hat": true, "resident": true },
+  { "name": "미미", "fur": "#ffffff", "pattern": "반반", "patternColor": "#2b2a2c", "tail": "#2b2a2c", "scarf": "#d8263c", "resident": true }
 ]
