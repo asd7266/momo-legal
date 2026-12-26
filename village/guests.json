@@ -33,7 +33,7 @@
   { "name": "와인", "fur": "#ffffff", "eyes": ["#b3264f", "#b3264f"], "scarf": "#2f8a5a", "resident": true },
   { "name": "미누", "fur": "#f7cf4a", "tail": "#ffffff", "pack": true, "hat": true, "resident": true },
   { "name": "민트", "fur": "#9fe3cb", "pattern": "볼 점", "patternColor": "#2b2a2c", "scarf": "#d8263c", "resident": true },
-  { "name": "삼색이", "fur": "#fffaf2", "pattern": "삼색 코 점", "patternColor": "#2b2a2c", "hat": true, "resident": true },
+  { "name": "모아", "fur": "#fffaf2", "pattern": "삼색 코 점", "patternColor": "#2b2a2c", "hat": true, "resident": true },
   { "name": "챠슈", "fur": "#c99a6b", "pattern": "온몸 줄무늬", "patternColor": "#7a4a28", "paws": "#ffffff", "short": true, "scarf": "#2f8a5a", "tree": true, "resident": true },
   { "name": "치즈앵무", "fur": "#ff8590", "pattern": "무지개", "scarf": "#fffaf0", "resident": true },
   { "name": "양말이", "fur": "#ffffff", "pattern": "귀", "patternColor": "#2b2a2c", "paws": "#2b2a2c", "hat": true, "scarf": "#d8263c", "resident": true },
@@ -48,5 +48,6 @@
   { "name": "까망이", "fur": "#1a191b", "scarf": "#ffffff", "resident": true },
   { "name": "제냐", "fur": "#7d8da1", "ushanka": true, "scarf": "#d8263c", "resident": true },
   { "name": "평화", "fur": "#1a191b", "hat": true, "scarf": "#9fd0f0", "resident": true },
-  { "name": "츄르", "fur": "#9a9da3", "eyes": ["#5fc46a", "#5fc46a"], "churu": true, "scarf": "#2f8a5a", "resident": true }
+  { "name": "츄르", "fur": "#9a9da3", "eyes": ["#5fc46a", "#5fc46a"], "churu": true, "scarf": "#2f8a5a", "resident": true },
+  { "name": "지똥이", "fur": "#ffffff", "pattern": "귀", "patternColor": "#2b2a2c", "scarf": "#2f8a5a", "resident": true }
 ]
