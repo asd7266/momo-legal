@@ -50,5 +50,6 @@
   { "name": "평화", "fur": "#1a191b", "hat": true, "scarf": "#9fd0f0", "resident": true },
   { "name": "츄르", "fur": "#9a9da3", "eyes": ["#5fc46a", "#5fc46a"], "churu": true, "scarf": "#2f8a5a", "resident": true },
   { "name": "지똥이", "fur": "#ffffff", "pattern": "귀", "patternColor": "#2b2a2c", "scarf": "#2f8a5a", "resident": true },
-  { "name": "백설기", "fur": "#ffffff", "tail": "#2b2a2c", "hat": true, "scarf": "#d8263c", "resident": true }
+  { "name": "백설기", "fur": "#ffffff", "tail": "#2b2a2c", "hat": true, "scarf": "#d8263c", "resident": true },
+  { "name": "사월이", "fur": "#dda25c", "pattern": "벵갈", "patternColor": "#54301a", "long": true, "bell": true, "boxers": true, "hat": true, "resident": true }
 ]

@@ -64,6 +64,10 @@ const DOT_BODY = [[0.35, 0.1, 0.93, 0.17], [-0.3, -0.25, 0.92, 0.14], [-0.8, 0.2
 const CALICO = [[[-0.62, 0.74, 0.28, 0.52], 0xe3a167], [[0.62, 0.72, 0.3, 0.5], 0x3a3532], [[-0.2, 0.2, -0.95, 0.6], 0xe3a167]], CALICO_BODY = [[[0.75, 0, 0.6, 0.5], 0xe3a167], [[-0.85, 0.1, -0.2, 0.6], 0x3a3532]]; // 주황과 검정 얼룩
 // 먼치킨: 다리와 몸통을 낮추고 머리는 그대로 내려요
 const squat = (geo) => { const v = geo.attributes.position; for (let i = 0; i < v.count; i++) { const y = v.getY(i); v.setY(i, y < 0.2 ? y : y < 0.8 ? 0.2 + (y - 0.2) * 0.55 : y - 0.27); } return geo; };
+// 길쭉한 고양이: 몸통만 위로 늘리고 머리는 그대로 올려요
+const LONGER = 0.36, stretch = (geo) => { const v = geo.attributes.position; for (let i = 0; i < v.count; i++) { const y = v.getY(i); v.setY(i, y < 0.2 ? y : y < 0.65 ? 0.2 + (y - 0.2) * (1 + LONGER / 0.45) : y + LONGER); } return geo; };
+const BENGAL_HEAD = [[-0.85, 0.1, 0.25, 0.17], [0.85, 0.1, 0.25, 0.17], [-0.8, 0.55, -0.1, 0.17], [0.8, 0.55, -0.1, 0.17], [-0.75, -0.05, -0.5, 0.18], [0.75, -0.05, -0.5, 0.18], [-0.35, 0.45, -0.85, 0.18], [0.35, 0.4, -0.85, 0.18], [0, -0.05, -1, 0.18]]; // 얼굴 앞은 비워 둬요
+const BENGAL_BODY = [[-0.4, 0.25, 0.85, 0.2], [0.35, 0.1, 0.9, 0.2], [0, 0.55, 0.85, 0.17], [-0.95, 0.3, 0.25, 0.21], [0.95, 0.25, 0.2, 0.21], [-0.75, 0.35, -0.65, 0.21], [0.8, 0.4, -0.6, 0.21], [-0.2, 0.45, -0.9, 0.21], [-0.45, 0, -0.9, 0.2]];
 // 무지개: 털색인 곳만 귀 끝의 빨강부터 발의 보라까지 높이에 따라 물들여요
 const RAINBOW = [0xb58cf0, 0x7fa4ff, 0x6fd8e0, 0x86dc8a, 0xffe06b, 0xffb066, 0xff8590].map((c) => new THREE.Color(c));
 const rainbow = (geo, fur) => {
@@ -75,7 +79,7 @@ const rainbow = (geo, fur) => {
   }
   return geo;
 };
-export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true, tail = fur, eyes, camera, pack, punch, ushanka, churu, paws }) {
+export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true, tail = fur, eyes, camera, pack, punch, ushanka, churu, bell, boxers, long, paws }) {
   const ball = (r, s = 20) => new THREE.SphereGeometry(r, s, Math.round(s * 0.7));
   const ear = (side) => (kind === "calico" || kind === "calicoNose" || kind === "caliby" ? (side < 0 ? 0xe3a167 : 0x4a4440) : kind === "curry" || kind === "ears" ? mark : kind === "persian" ? 0x6b4429 : (kind === "patch" || kind === "face") && side > 0 ? mark : fur);
   const paw = paws ?? (kind === "malinois" || kind === "milk" || kind === "persian" ? mark : fur);
@@ -83,7 +87,7 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
   const p = [
     part(ball(0.42), fur, [0, 0.48, 0], [0, 0, 0], [1, 1.1, 0.9]),
     part(ball(0.6, 26), fur, [0, 1.2, 0.02], [0, 0, 0], [1.06, 0.93, 0.93]),
-    part(new THREE.CapsuleGeometry(0.075, 0.45, 4, 8), tail, [0.12, 0.5, -0.5], [-0.7, 0, -0.35]),
+    part(long ? new THREE.CapsuleGeometry(0.075, 1, 4, 8, 14).translate(0, 0.275, 0) : new THREE.CapsuleGeometry(0.075, 0.45, 4, 8), tail, [0.12, 0.5, -0.5], [-0.7, 0, -0.35]),
     ...(fine ? [-1, 1].map((s) => part(new THREE.TorusGeometry(0.05, kind === "curry" ? 0.021 : 0.014, 6, 12, Math.PI * 0.85), kind === "curry" ? 0xe8980f : ink, [s * 0.049, 1.115, 0.578], [0.1, s * 0.08, Math.PI * (s < 0 ? 1.05 : 1.1)]))
       : [part(new THREE.TorusGeometry(0.1, 0.024, 6, 12, Math.PI * 0.8), ink, [0, 1.09, 0.565], [-0.12, 0, Math.PI * 1.1])]),
   ];
@@ -110,12 +114,12 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
   const stripe = (x, len, w) => part(new THREE.TorusGeometry(0.575, w, 6, 12, len), mark, [x, 1.2, 0.02], [0, -Math.PI / 2, 0.75], [1, 0.97, 1]);
   if (kind === "stripe") p.push(part(new THREE.TorusGeometry(0.545, 0.07, 8, 18, 1.15), mark, [0, 1.2, 0.02], [0, -Math.PI / 2, 0.6], [1, 0.97, 1]));
   if (kind === "tabby" || kind === "heart") p.push(stripe(0, 1.1, 0.035), stripe(-0.16, 1.0, 0.03), stripe(0.16, 1.0, 0.03));
+  const band = (r, len) => { // 끝으로 갈수록 가늘어지는 띠
+    const g = new THREE.TorusGeometry(r, 0.042, 8, 24, len), v = g.attributes.position;
+    for (let i = 0; i < v.count; i++) { const u = (i % 25) / 24, k = Math.sqrt(Math.sin(Math.PI * u)), x = Math.cos(u * len) * r, y = Math.sin(u * len) * r; v.setXYZ(i, x + (v.getX(i) - x) * k, y + (v.getY(i) - y) * k, v.getZ(i) * k); }
+    return g;
+  };
   if (kind === "tiger" || kind === "caliby") { // 볼, 등과 옆구리, 꼬리까지 감는 줄무늬
-    const band = (r, len) => { // 끝으로 갈수록 가늘어지는 띠
-      const g = new THREE.TorusGeometry(r, 0.042, 8, 24, len), v = g.attributes.position;
-      for (let i = 0; i < v.count; i++) { const u = (i % 25) / 24, k = Math.sqrt(Math.sin(Math.PI * u)), x = Math.cos(u * len) * r, y = Math.sin(u * len) * r; v.setXYZ(i, x + (v.getX(i) - x) * k, y + (v.getY(i) - y) * k, v.getZ(i) * k); }
-      return g;
-    };
     for (const [x, r, len] of [[0, 0.536, 2.1], [-0.2, 0.508, 1.8], [0.2, 0.508, 1.8]]) p.push(part(band(r, len), mark, [x, 1.2, 0.02], [0, -Math.PI / 2, 0.62], [1, 1, 1])); // 이마부터 뒤통수까지
     const ring = (r, y, from, len, scale) => p.push(part(band(r - 0.022, len).rotateZ(from).rotateX(Math.PI / 2), mark, [0, y, scale[2] === 0.93 ? 0.02 : 0], [0, 0, 0], scale));
     for (const [y, len] of [[1.2, 0.75], [1.04, 0.65]]) for (const from of [-0.05, Math.PI + 0.05 - len]) ring(0.6 * Math.sqrt(1 - ((y - 1.2) / 0.558) ** 2), y, from, len, [1.06, 1, 0.93]);
@@ -187,6 +191,35 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
       part(cloud(0.42, 44, 0.16), fur, [0, 0.48, 0], [0, 0, 0], [1, 1.1, 0.9]),
       part(cloud(0.24, 26, 0.2), mark, [0, 0.68, 0.24], [0.2, 0, 0], [1.15, 0.85, 0.8]),
       part(cloud(0.2, 26, 0.2), tail, [0.19, 0.66, -0.63], [-0.7, 0, -0.35], [1, 1.6, 1]));
+  }
+  if (kind === "bengal") { // 벵갈: 속이 연한 표범 무늬와 꼬리 고리
+    for (const [x, r] of [[0, 0.54], [-0.13, 0.528], [0.13, 0.528]]) p.push(part(band(r, 1.3), mark, [x, 1.2, 0.02], [0, -Math.PI / 2, x ? 0.42 : 0.46]));
+    for (const [x, y, z, size] of BENGAL_HEAD) { cap(0.611, [x, y, z, size], [0, 1.2, 0.02], [1.06, 0.93, 0.93]); cap(0.616, [x, y, z, size * 0.5], [0, 1.2, 0.02], [1.06, 0.93, 0.93], 0xb87333); }
+    for (const [x, y, z, size] of BENGAL_BODY) { cap(0.428, [x, y, z, size], [0, 0.48, 0], [1, 1.1, 0.9]); cap(0.433, [x, y, z, size * 0.5], [0, 0.48, 0], [1, 1.1, 0.9], 0xb87333); }
+    for (const y of long ? [0.05, 0.2, 0.35, 0.5, 0.65] : [-0.02, 0.12, 0.25]) p.push(part(new THREE.TorusGeometry(0.072, 0.02, 6, 14).rotateX(Math.PI / 2).translate(0, y, 0), mark, [0.12, 0.5, -0.5], [-0.7, 0, -0.35]));
+  }
+  if (bell) p.push( // 방울 달린 노란 목걸이
+    part(new THREE.TorusGeometry(0.36, 0.045, 10, 36), 0xffd23f, [0, 0.76, 0.02], [Math.PI / 2 + 0.12, 0, 0], [1.05, 1, 1]),
+    part(ball(0.085, 16), 0xf2b01e, [0, 0.7, 0.42]), part(new THREE.TorusGeometry(0.084, 0.01, 6, 20), 0xb97f10, [0, 0.7, 0.42], [Math.PI / 2, 0, 0]), part(ball(0.02, 8), 0x5b3a10, [0, 0.665, 0.495]));
+  if (boxers) { // 하얀 고무줄과 단추가 달린 파란 사각팬티. 허리에서 한 벌이었다가 아래에서 두 다리로 갈라져요
+    const at = (t, a, out = 0) => { // t: 허리 0, 밑단 1. a: 바깥쪽이 0, 앞이 90도
+      const k = smooth(0.5, 1, t), c = Math.cos(a), z = Math.sin(a), mix = THREE.MathUtils.lerp;
+      return [mix((0.44 + out) * Math.max(0, c), 0.24 + (0.22 + out) * c, k), mix(0.44, 0.12, t), mix((0.4 + out) * z, (0.325 + out) * z, k)];
+    };
+    const cloth = (s, from, to, out) => {
+      const N = 40, R = 16, pos = [], idx = [];
+      for (let i = 0; i <= R; i++) for (let j = 0; j <= N; j++) { const [x, y, z] = at(from + (to - from) * i / R, j / N * Math.PI * 2, out); pos.push(s * x, y, z); }
+      for (let i = 0; i < R; i++) for (let j = 0; j < N; j++) { const q = i * (N + 1) + j, d = q + N + 1; idx.push(...(s > 0 ? [q, q + 1, d, q + 1, d + 1, d] : [q, d, q + 1, q + 1, d, d + 1])); }
+      const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+    };
+    const tall = long ? 0.56 : 1, dot = (s, t, a) => { const [x, y, z] = at(t, a); p.push(part(ball(0.034, 12), 0xffffff, [s * x, y, z], [0, Math.atan2(s * Math.cos(a), Math.sin(a)), 0], [1, t < 0.75 ? tall : 1, 0.25])); };
+    p.push(part(new THREE.SphereGeometry(0.428, 28, 10, 0, Math.PI * 2, 1.7, 0.75), 0x3f78c8, [0, 0.48, 0], [0, 0, 0], [1, 1.1, 0.9]),
+      part(new THREE.TorusGeometry(0.436, 0.03, 10, 40), 0xffffff, [0, 0.44, 0], [Math.PI / 2, 0, 0], [1, 0.91, tall]));
+    for (const s of [-1, 1]) {
+      p.push(part(cloth(s, 0, 1, 0), 0x4a86d8, [0, 0, 0]), part(cloth(s, 0.93, 1, 0.008), 0xffffff, [0, 0, 0]));
+      for (const [t, a] of [[0.3, 0.95], [0.62, 1.2], [0.28, 0.1], [0.68, 0.45], [0.7, -0.3], [0.32, -0.75], [0.66, -1.15]]) dot(s, t, a);
+    }
+    p.push(part(ball(0.026, 12), 0xffd23f, [0, 0.35, 0.405], [0, 0, 0], [1, tall, 0.4])); // 단추
   }
   if (kind === "dots") for (const s of DOT_BODY) cap(0.428, s, [0, 0.48, 0], [1, 1.1, 0.9]);
   if (kind === "belly") cap(0.43, [0, -0.05, 1, 0.72], [0, 0.48, 0], [1, 1.1, 0.9]);
@@ -644,8 +677,9 @@ export function createVillage({ tree: festive = false, places = [], residents: p
   }
   function takeOff({ mesh, tag, ring }) { scene.remove(mesh); if (ring) scene.remove(ring); mesh.geometry.dispose(); if (festive) mesh.material.dispose(); tag.material.map.dispose(); tag.material.dispose(); }
   function dress(name, look, i, visitor) {
-    const cat = catGeometry(look), dressed = festive ? THREE.mergeGeometries([cat, ...(look.hat ? HAT() : []), ...(look.scarf !== undefined || !look.hat ? SCARF(look.scarf ?? SCARVES[i % 4]) : [])]) : cat, mesh = addCat(look.short ? squat(dressed) : dressed), tag = nameTag(name, visitor);
+    const cat = catGeometry(look), dressed = festive ? THREE.mergeGeometries([cat, ...(look.hat ? HAT() : []), ...(look.scarf !== undefined || !look.hat ? SCARF(look.scarf ?? SCARVES[i % 4]) : [])]) : cat, mesh = addCat(look.short ? squat(dressed) : look.long ? stretch(dressed) : dressed), tag = nameTag(name, visitor);
     if (festive && look.hat) tag.position.y = 2.75; // 모자 방울을 가리지 않게
+    if (look.long) tag.position.y += LONGER;
     mesh.add(tag); return { mesh, tag };
   }
   function setGuests(list) {
