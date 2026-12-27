@@ -105,7 +105,8 @@ export function details(p, look, { cap, paw, fine, ink }) {
   if (boots) for (const s of [-1, 1]) p.push(part(ball(0.185, 20), paw, [s * 0.2, 0.13, 0.2], [0, 0, 0], [1, 0.72, 1.25]), part(new THREE.CylinderGeometry(0.165, 0.155, 0.22, 24), paw, [s * 0.21, 0.24, 0.19]), part(new THREE.TorusGeometry(0.16, 0.042, 12, 28), paw, [s * 0.21, 0.35, 0.19], [Math.PI / 2, 0, 0])); // 장화
   if (bowtie) { for (const s of [-1, 1]) p.push(part(loop(s, 0.19, 0.075), 0xb3243a, [0, 0.76, 0.42], [-0.15, 0, 0])); p.push(part(ball(0.042), 0x8c1a2e, [0, 0.76, 0.445])); }
   if (kind === "blush") { for (const s of [-1, 1]) p.push(part(loop(s, 0.25, 0.115), 0xf27f9b, [0.3, 1.7, 0.26], [0, 0, -0.3])); p.push(part(ball(0.058), 0xd9607c, [0.3, 1.7, 0.3])); } // 귀 옆 리본
-  if (wings) for (const s of [-1, 1]) for (const [len, a, y] of [[0.5, 1.0, 0.74], [0.42, 1.4, 0.66], [0.32, 1.8, 0.58]]) p.push(part(ball(1, 20), 0xffffff, [s * (0.26 + (len / 2) * Math.sin(a)), y + (len / 2) * Math.cos(a), -0.3], [0, 0, -s * a], [0.105, len / 2 + 0.06, 0.06])); // 등의 하얀 날개
+  if (wings) for (const s of [-1, 1]) for (const [len, a, y] of [[0.98, 0.95, 0.68], [0.84, 1.28, 0.62], [0.64, 1.62, 0.56]]) for (const [color, rim, thick] of [[0xf08fb4, 0.035, 0.045], [0xffffff, 0, 0.075]])
+    p.push(part(ball(1, 20), color, [s * (0.2 + (len / 2) * Math.sin(a)), y + (len / 2) * Math.cos(a), -0.3], [0, 0, -s * a], [0.13 + rim, len / 2 + 0.04 + rim, thick])); // 등의 하얀 날개. 눈밭과 밝은 털에 묻히지 않게 분홍 테두리를 둘러요
   if (mug) { // 이장님 드릴 따뜻한 차
     p.push(part(new THREE.CylinderGeometry(0.13, 0.115, 0.22, 26), 0xfbf4e6, [0, 0.58, 0.54]), part(new THREE.TorusGeometry(0.13, 0.014, 8, 28), 0xffffff, [0, 0.69, 0.54], [Math.PI / 2, 0, 0]), part(new THREE.CylinderGeometry(0.118, 0.118, 0.01, 24), 0xa5622f, [0, 0.685, 0.54]),
       part(new THREE.CylinderGeometry(0.1285, 0.1225, 0.045, 26), 0xb3243a, [0, 0.57, 0.5402]));
