@@ -100,7 +100,7 @@ export function half(fur, mark) {
 
 // 얼굴과 발, 댓글에 적힌 소품. cap은 얼굴 곡면에 둥근 색을 붙여요
 export function details(p, look, { cap, paw, fine, ink }) {
-  const { fur, kind, eyes, tongue, twinkle, boots, bowtie, mug, smile, magic, wings } = look, dark = lum(fur) < 90;
+  const { fur, kind, eyes, tongue, twinkle, boots, bowtie, mug, smile, magic, wings, ask } = look, dark = lum(fur) < 90;
   if (!fine && !["nose", "moon", "mic", "calicoNose"].includes(kind)) p.push(part(ball(0.036), dark ? 0x9a7378 : mix(0xe58f92, fur, 0.12), [0, 1.172, 0.582], [0, 0, 0], [1.3, 0.8, 0.6])); // 코
   if (!["blush", "milk", "persian", "mic"].includes(kind)) for (const s of [-1, 1]) cap(0.608, [s * 0.7, -0.17, 0.72, 0.125], [0, 1.2, 0.02], [1.06, 0.93, 0.93], kind === "half" && s > 0 ? mix(look.mark, 0xff7f90, 0.2) : mix(kind === "torbie" ? 0xfffaf2 : fur, 0xff7f90, dark ? 0.13 : 0.27)); // 볼
   if (!eyes && !dark) for (const s of [-1, 1]) if (!(s > 0 && ["face", "eyeHeart", "half"].includes(kind))) p.push(part(ball(0.0165, 10), 0xffffff, [s * 0.211 - 0.012, 1.293, 0.571])); // 기본 눈의 반짝임
@@ -113,6 +113,14 @@ export function details(p, look, { cap, paw, fine, ink }) {
   if (kind === "blush") { for (const s of [-1, 1]) p.push(part(loop(s, 0.25, 0.115), 0xf27f9b, [0.3, 1.7, 0.26], [0, 0, -0.3])); p.push(part(ball(0.058), 0xd9607c, [0.3, 1.7, 0.3])); } // 귀 옆 리본
   if (wings) for (const s of [-1, 1]) for (const [len, a, y] of [[0.98, 0.95, 0.68], [0.84, 1.28, 0.62], [0.64, 1.62, 0.56]]) for (const [color, rim, thick] of [[0xf08fb4, 0.035, 0.045], [0xffffff, 0, 0.075]])
     p.push(part(ball(1, 20), color, [s * (0.2 + (len / 2) * Math.sin(a)), y + (len / 2) * Math.cos(a), -0.3], [0, 0, -s * a], [0.13 + rim, len / 2 + 0.04 + rim, thick])); // 등의 하얀 날개. 눈밭과 밝은 털에 묻히지 않게 분홍 테두리를 둘러요
+  if (ask) { // 배에 새긴 물음표와 머리 위에 뜬 물음표
+    const belly = (u, v) => { const x = u * 0.4 - 0.13, y = 0.22 + v * 0.38; return [x, y, 0.378 * Math.sqrt(1 - (x / 0.42) ** 2 - ((y - 0.48) / 0.462) ** 2)]; };
+    for (const [at, r] of [[belly, 0.031], [(u, v) => [u * 0.62, 1.86 + v * 0.58, 0.05], 0.05]]) {
+      const arc = [170, 130, 90, 50, 10, -30, -62].map((d) => at(0.23 * Math.cos(d * Math.PI / 180), 0.74 + 0.23 * Math.sin(d * Math.PI / 180)));
+      const line = [...arc, at(0.01, 0.42), at(0, 0.3)];
+      p.push(part(tube(curve(line), () => r, 40), 0xf08a24, [0, 0, 0]), ...[line[0], line.at(-1), at(0, 0.07)].map((c, i) => part(ball(i < 2 ? r : r * 1.35), 0xf08a24, c)));
+    }
+  }
   if (mug) { // 이장님 드릴 따뜻한 차
     p.push(part(new THREE.CylinderGeometry(0.13, 0.115, 0.22, 26), 0xfbf4e6, [0, 0.58, 0.54]), part(new THREE.TorusGeometry(0.13, 0.014, 8, 28), 0xffffff, [0, 0.69, 0.54], [Math.PI / 2, 0, 0]), part(new THREE.CylinderGeometry(0.118, 0.118, 0.01, 24), 0xa5622f, [0, 0.685, 0.54]),
       part(new THREE.CylinderGeometry(0.1285, 0.1225, 0.045, 26), 0xb3243a, [0, 0.57, 0.5402]));

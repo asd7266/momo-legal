@@ -719,7 +719,7 @@ export function createVillage({ tree: festive = false, places = [], residents: p
   function takeOff({ mesh, tag, ring }) { scene.remove(mesh); if (ring) scene.remove(ring); mesh.geometry.dispose(); if (festive) mesh.material.dispose(); tag.material.map.dispose(); tag.material.dispose(); }
   function dress(name, look, i, visitor) {
     const mesh = addCat(dressed(look, i, festive)), tag = nameTag(name, visitor);
-    if (festive && look.hat) tag.position.y = 2.75; // 모자 방울을 가리지 않게
+    if ((festive && look.hat) || look.ask) tag.position.y = 2.75; // 모자 방울이나 물음표를 가리지 않게
     if (look.long) tag.position.y += LONGER;
     mesh.add(tag); return { mesh, tag };
   }
