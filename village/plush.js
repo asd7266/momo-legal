@@ -18,6 +18,12 @@ function tube(path, r, seg = 24, rad = 12) {
 // 끝이 둥근 귀
 const EAR = new THREE.SplineCurve([[0.245, -0.25], [0.2, -0.1], [0.135, 0.07], [0.075, 0.2], [0.035, 0.248], [0, 0.258]].map((v) => new THREE.Vector2(...v))).getPoints(9);
 export const earGeo = (k = 1) => new THREE.LatheGeometry(EAR.map((v) => v.clone().multiplyScalar(k)), 16);
+// 바깥 뒤쪽으로 동그랗게 말린 아메리칸컬 귀. 앞에서도 말린 끝이 보이게 살짝 돌려요
+export const curlEar = (geo, s) => {
+  const v = geo.attributes.position, R = 0.17;
+  for (let i = 0; i < v.count; i++) { const t = v.getY(i) + 0.08; if (t > 0) { const a = t / R, z = v.getZ(i); v.setY(i, -0.08 + (R + z) * Math.sin(a)); v.setZ(i, (R + z) * Math.cos(a) - R); } }
+  geo.scale(1, 1, 0.75).rotateY(s * -0.95); geo.computeVertexNormals(); return geo;
+};
 export const innerEar = (fur) => (lum(fur) < 90 ? mix(fur, 0xb07a80, 0.5) : mix(fur, 0xf29aa2, 0.55));
 
 // 몸 옆으로 나와서 앞에서도 보이는 꼬리. rings가 있으면 그 색 고리를 둘러요
@@ -88,7 +94,7 @@ export function half(fur, mark) {
 
 // 얼굴과 발, 댓글에 적힌 소품. cap은 얼굴 곡면에 둥근 색을 붙여요
 export function details(p, look, { cap, paw, fine, ink }) {
-  const { fur, kind, eyes, tongue, twinkle, boots, bowtie, mug, smile, magic } = look, dark = lum(fur) < 90;
+  const { fur, kind, eyes, tongue, twinkle, boots, bowtie, mug, smile, magic, wings } = look, dark = lum(fur) < 90;
   if (!fine && !["nose", "moon", "mic", "calicoNose"].includes(kind)) p.push(part(ball(0.036), dark ? 0x9a7378 : mix(0xe58f92, fur, 0.12), [0, 1.172, 0.582], [0, 0, 0], [1.3, 0.8, 0.6])); // 코
   if (!["blush", "milk", "persian", "mic"].includes(kind)) for (const s of [-1, 1]) cap(0.608, [s * 0.7, -0.17, 0.72, 0.125], [0, 1.2, 0.02], [1.06, 0.93, 0.93], kind === "half" && s > 0 ? mix(look.mark, 0xff7f90, 0.2) : mix(kind === "torbie" ? 0xfffaf2 : fur, 0xff7f90, dark ? 0.13 : 0.27)); // 볼
   if (!eyes && !dark) for (const s of [-1, 1]) if (!(s > 0 && ["face", "eyeHeart", "half"].includes(kind))) p.push(part(ball(0.0165, 10), 0xffffff, [s * 0.211 - 0.012, 1.293, 0.571])); // 기본 눈의 반짝임
@@ -99,6 +105,7 @@ export function details(p, look, { cap, paw, fine, ink }) {
   if (boots) for (const s of [-1, 1]) p.push(part(ball(0.185, 20), paw, [s * 0.2, 0.13, 0.2], [0, 0, 0], [1, 0.72, 1.25]), part(new THREE.CylinderGeometry(0.165, 0.155, 0.22, 24), paw, [s * 0.21, 0.24, 0.19]), part(new THREE.TorusGeometry(0.16, 0.042, 12, 28), paw, [s * 0.21, 0.35, 0.19], [Math.PI / 2, 0, 0])); // 장화
   if (bowtie) { for (const s of [-1, 1]) p.push(part(loop(s, 0.19, 0.075), 0xb3243a, [0, 0.76, 0.42], [-0.15, 0, 0])); p.push(part(ball(0.042), 0x8c1a2e, [0, 0.76, 0.445])); }
   if (kind === "blush") { for (const s of [-1, 1]) p.push(part(loop(s, 0.25, 0.115), 0xf27f9b, [0.3, 1.7, 0.26], [0, 0, -0.3])); p.push(part(ball(0.058), 0xd9607c, [0.3, 1.7, 0.3])); } // 귀 옆 리본
+  if (wings) for (const s of [-1, 1]) for (const [len, a, y] of [[0.5, 1.0, 0.74], [0.42, 1.4, 0.66], [0.32, 1.8, 0.58]]) p.push(part(ball(1, 20), 0xffffff, [s * (0.26 + (len / 2) * Math.sin(a)), y + (len / 2) * Math.cos(a), -0.3], [0, 0, -s * a], [0.105, len / 2 + 0.06, 0.06])); // 등의 하얀 날개
   if (mug) { // 이장님 드릴 따뜻한 차
     p.push(part(new THREE.CylinderGeometry(0.13, 0.115, 0.22, 26), 0xfbf4e6, [0, 0.58, 0.54]), part(new THREE.TorusGeometry(0.13, 0.014, 8, 28), 0xffffff, [0, 0.69, 0.54], [Math.PI / 2, 0, 0]), part(new THREE.CylinderGeometry(0.118, 0.118, 0.01, 24), 0xa5622f, [0, 0.685, 0.54]),
       part(new THREE.CylinderGeometry(0.1285, 0.1225, 0.045, 26), 0xb3243a, [0, 0.57, 0.5402]));
