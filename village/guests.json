@@ -58,5 +58,6 @@
   { "name": "나비", "fur": "#ffffff", "pattern": "둥근 얼룩", "patternColor": "#eda04c", "tail": "#eda04c", "scarf": "#2f8a5a", "resident": true },
   { "name": "하루", "fur": "#cda57c", "pattern": "온몸 줄무늬", "patternColor": "#8a5f3d", "curl": true, "scarf": "#3c6fc4", "resident": true },
   { "name": "말랑이", "fur": "#e5484d", "smile": true, "scarf": "#fffaf0", "resident": true },
-  { "name": "한진이 덕질녀", "fur": "#f9e6c4", "wings": true, "scarf": "#f58fb8", "resident": true }
+  { "name": "한진이 덕질녀", "fur": "#f9e6c4", "wings": true, "scarf": "#f58fb8", "resident": true },
+  { "name": "애용이", "fur": "#f994b8", "paws": "#ffffff", "scarf": "#f2b233", "resident": true }
 ]
