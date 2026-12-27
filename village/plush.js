@@ -24,6 +24,12 @@ export const curlEar = (geo, s) => {
   for (let i = 0; i < v.count; i++) { const t = v.getY(i) + 0.08; if (t > 0) { const a = t / R, z = v.getZ(i); v.setY(i, -0.08 + (R + z) * Math.sin(a)); v.setZ(i, (R + z) * Math.cos(a) - R); } }
   geo.scale(1, 1, 0.75).rotateY(s * -0.95); geo.computeVertexNormals(); return geo;
 };
+// 앞으로 접혀 끝이 아래로 내려온 귀
+export const foldEar = () => {
+  const geo = new THREE.LatheGeometry(new THREE.SplineCurve(EAR).getPoints(48), 24), v = geo.attributes.position, R = 0.075, max = 2.55;
+  for (let i = 0; i < v.count; i++) { const t = v.getY(i) + 0.02, z = v.getZ(i) * (t > 0 ? 0.3 : 0.3 - t * 3); if (t > 0) { const a = Math.min(t / R, max), rest = t - a * R; v.setY(i, -0.02 + R * Math.sin(a) + rest * Math.cos(a) - z * Math.sin(a)); v.setZ(i, R * (1 - Math.cos(a)) + rest * Math.sin(a) + z * Math.cos(a)); } else v.setZ(i, z); }
+  geo.computeVertexNormals(); return geo;
+};
 export const innerEar = (fur) => (lum(fur) < 90 ? mix(fur, 0xb07a80, 0.5) : mix(fur, 0xf29aa2, 0.55));
 
 // 몸 옆으로 나와서 앞에서도 보이는 꼬리. rings가 있으면 그 색 고리를 둘러요

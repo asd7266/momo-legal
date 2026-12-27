@@ -59,5 +59,9 @@
   { "name": "하루", "fur": "#cda57c", "pattern": "온몸 줄무늬", "patternColor": "#8a5f3d", "curl": true, "scarf": "#3c6fc4", "resident": true },
   { "name": "말랑이", "fur": "#e5484d", "smile": true, "scarf": "#fffaf0", "resident": true },
   { "name": "한진이 덕질녀", "fur": "#f9e6c4", "wings": true, "scarf": "#f58fb8", "resident": true },
-  { "name": "애용이", "fur": "#f994b8", "paws": "#ffffff", "scarf": "#f2b233", "resident": true }
+  { "name": "애용이", "fur": "#f994b8", "paws": "#ffffff", "scarf": "#f2b233", "resident": true },
+  { "name": "백설이", "fur": "#ffffff", "eyes": ["#f7cf3a", "#f7cf3a"], "scarf": "#7d5bb5", "resident": true },
+  { "name": "옝쥐", "fur": "#2b2a2c", "pattern": "센 눈썹", "patternColor": "#f4efe8", "scarf": "#d8263c", "resident": true },
+  { "name": "럭키", "fur": "#ffffff", "pattern": "삼색 얼룩", "fold": true, "scarf": "#2f8a5a", "resident": true },
+  { "name": "땡글이", "fur": "#2b2a2c", "eyes": ["#a6d84a", "#a6d84a"], "twinkle": true, "scarf": "#f58fb8", "resident": true }
 ]
