@@ -64,5 +64,6 @@
   { "name": "옝쥐", "fur": "#2b2a2c", "pattern": "센 눈썹", "patternColor": "#f4efe8", "scarf": "#d8263c", "resident": true },
   { "name": "럭키", "fur": "#ffffff", "pattern": "삼색 얼룩", "fold": true, "scarf": "#2f8a5a", "resident": true },
   { "name": "땡글이", "fur": "#2b2a2c", "eyes": ["#a6d84a", "#a6d84a"], "twinkle": true, "scarf": "#f58fb8", "resident": true },
-  { "name": "질문이", "fur": "#ffffff", "ask": true, "scarf": "#3c6fc4", "resident": true }
+  { "name": "질문이", "fur": "#ffffff", "ask": true, "scarf": "#3c6fc4", "resident": true },
+  { "name": "식빵이", "fur": "#eebd7c", "bread": true, "scarf": "#d8263c", "resident": true }
 ]
