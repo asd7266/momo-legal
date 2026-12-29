@@ -66,5 +66,6 @@
   { "name": "땡글이", "fur": "#2b2a2c", "eyes": ["#a6d84a", "#a6d84a"], "twinkle": true, "scarf": "#f58fb8", "resident": true },
   { "name": "질문이", "fur": "#ffffff", "ask": true, "scarf": "#3c6fc4", "resident": true },
   { "name": "식빵이", "fur": "#eebd7c", "bread": true, "scarf": "#d8263c", "resident": true },
-  { "name": "멍이", "fur": "#ffffff", "pattern": "얼굴 얼룩", "patternColor": "#dba650", "tail": "#dba650", "tongue": true, "scarf": "#3c6fc4", "resident": true }
+  { "name": "멍이", "fur": "#ffffff", "pattern": "얼굴 얼룩", "patternColor": "#dba650", "tail": "#dba650", "tongue": true, "scarf": "#3c6fc4", "resident": true },
+  { "name": "콜라", "fur": "#d98a47", "pattern": "치즈 태비", "patternColor": "#a9581f", "paws": "#fffaf2", "scarf": "#d8263c", "resident": true }
 ]

@@ -88,13 +88,13 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
   const p = [
     part(ball(0.42), fur, [0, 0.48, 0], [0, 0, 0], [1, 1.1, 0.9]),
     part(ball(0.6, 26), fur, [0, 1.2, 0.02], [0, 0, 0], [1.06, 0.93, 0.93]),
-    ...(plush ? tailParts({ tail: kind === "persian" ? 0x6b4429 : tail, long, puff: kind === "persian" || kind === "fluffy" ? 0.075 : soft ? 0.045 : 0, rings: kind === "tiger" || kind === "caliby" || kind === "bengal" || kind === "torbie" ? mark : undefined })
+    ...(plush ? tailParts({ tail: kind === "persian" ? 0x6b4429 : tail, long, puff: kind === "persian" || kind === "fluffy" ? 0.075 : soft ? 0.045 : 0, rings: kind === "tiger" || kind === "caliby" || kind === "bengal" || kind === "torbie" || kind === "cheeseTabby" ? mark : undefined })
       : [part(long ? new THREE.CapsuleGeometry(0.075, 1, 4, 8, 14).translate(0, 0.275, 0) : new THREE.CapsuleGeometry(0.075, 0.45, 4, 8), tail, [0.12, 0.5, -0.5], [-0.7, 0, -0.35])]),
     ...(smile ? [] : fine ? [-1, 1].map((s) => part(new THREE.TorusGeometry(0.05, kind === "curry" ? 0.021 : 0.014, 6, 12, Math.PI * 0.85), kind === "curry" ? 0xe8980f : ink, [s * 0.049, 1.115, 0.578], [0.1, s * 0.08, Math.PI * (s < 0 ? 1.05 : 1.1)]))
       : kind === "mic" ? [-1, 1].map((s) => part(new THREE.TorusGeometry(0.066, 0.02, 8, 16, Math.PI), 0x1f1c1a, [s * 0.066, 1.1, 0.592], [0.08, s * 0.1, Math.PI])) // 3을 눕힌 모양 입
       : [part(new THREE.TorusGeometry(0.1, 0.024, 6, 12, Math.PI * 0.8), ink, [0, 1.09, 0.565], [-0.12, 0, Math.PI * 1.1])]),
   ];
-  if (kind === "torbie" || kind === "half") p.splice(0, 2, ...(kind === "half" ? half : torbie)(fur, mark)); // 몸과 머리를 칠한 것으로 바꿔요
+  if (["torbie", "cheeseTabby", "half"].includes(kind)) p.splice(0, 2, ...(kind === "half" ? half : torbie)(fur, mark, kind === "cheeseTabby")); // 몸과 머리를 칠한 것으로 바꿔요
   if (fox) for (const s of [-1, 1]) p.push( // 크고 뾰족한 여우 귀
     part(new THREE.ConeGeometry(0.27, 0.86, 24), fur, [s * 0.4, 1.9, 0], [0, 0, s * -0.3], [1, 1, 0.6]), part(new THREE.ConeGeometry(0.175, 0.62, 24), 0xfff6e6, [s * 0.385, 1.86, 0.085], [0, 0, s * -0.3], [1, 1, 0.55]));
   else if (ears) for (const s of [-1, 1]) p.push(part(curl ? curlEar(earGeo(), s) : fold && s > 0 ? foldEar() : plush ? earGeo() : new THREE.ConeGeometry(0.24, 0.5, 14), fold && s > 0 ? mix(ear(s), 0xffffff, 0.2) : ear(s), [s * (ushanka ? 0.41 : 0.36), ushanka ? 1.95 : 1.76, 0], [0, 0, s * -0.34], [1, 1, 0.7]));
