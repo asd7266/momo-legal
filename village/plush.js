@@ -30,7 +30,7 @@ export const foldEar = () => {
   for (let i = 0; i < v.count; i++) { const t = v.getY(i) + 0.02, z = v.getZ(i) * (t > 0 ? 0.3 : 0.3 - t * 3); if (t > 0) { const a = Math.min(t / R, max), rest = t - a * R; v.setY(i, -0.02 + R * Math.sin(a) + rest * Math.cos(a) - z * Math.sin(a)); v.setZ(i, R * (1 - Math.cos(a)) + rest * Math.sin(a) + z * Math.cos(a)); } else v.setZ(i, z); }
   geo.computeVertexNormals(); return geo;
 };
-export const innerEar = (fur) => (lum(fur) < 90 ? mix(fur, 0xb07a80, 0.5) : mix(fur, 0xf29aa2, 0.55));
+export const innerEar = (fur) => ((fur & 255) - (fur >> 16) > 80 ? mix(fur, 0xffffff, 0.35) : lum(fur) < 90 ? mix(fur, 0xb07a80, 0.5) : mix(fur, 0xf29aa2, 0.55)); // 파란 귀는 분홍을 섞으면 보라로 보여서 연한 파랑으로
 
 // 몸 옆으로 나와서 앞에서도 보이는 꼬리. rings가 있으면 그 색 고리를 둘러요
 export function tailParts({ tail, long, puff = 0, rings }) {
