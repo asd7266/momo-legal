@@ -4,7 +4,7 @@ import * as THREE from "./three.min.js";
 import { part } from "./village.js";
 
 const ball = (r, s = 14) => new THREE.SphereGeometry(r, s, Math.round(s * 0.7));
-const lum = (c) => ((c >> 16) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11);
+export const lum = (c) => ((c >> 16) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11);
 export const mix = (a, b, k) => new THREE.Color(a).convertLinearToSRGB().lerp(new THREE.Color(b).convertLinearToSRGB(), k).convertSRGBToLinear().getHex();
 const curve = (pts) => new THREE.CatmullRomCurve3(pts.map((v) => new THREE.Vector3(...v)));
 
@@ -104,9 +104,9 @@ export function details(p, look, { cap, paw, fine, ink }) {
   const { fur, kind, eyes, tongue, twinkle, boots, bowtie, mug, smile, magic, wings, ask, bread } = look, dark = lum(fur) < 90;
   if (!fine && !["nose", "moon", "mic", "calicoNose"].includes(kind)) p.push(part(ball(0.036), dark ? 0x9a7378 : mix(0xe58f92, fur, 0.12), [0, 1.172, 0.582], [0, 0, 0], [1.3, 0.8, 0.6])); // 코
   if (!["blush", "milk", "persian", "mic"].includes(kind)) for (const s of [-1, 1]) cap(0.608, [s * 0.7, -0.17, 0.72, 0.125], [0, 1.2, 0.02], [1.06, 0.93, 0.93], kind === "half" && s > 0 ? mix(look.mark, 0xff7f90, 0.2) : mix(kind === "torbie" ? 0xfffaf2 : fur, 0xff7f90, dark ? 0.13 : 0.27)); // 볼
-  if (!eyes && !dark) for (const s of [-1, 1]) if (!(s > 0 && ["face", "eyeHeart", "half"].includes(kind))) p.push(part(ball(0.0165, 10), 0xffffff, [s * 0.211 - 0.012, 1.293, 0.571])); // 기본 눈의 반짝임
+  if (!eyes && !dark) for (const s of [-1, 1]) if (!(s > 0 && ["face", "eyeHeart", "half"].includes(kind) && lum(look.mark) < 90)) p.push(part(ball(0.0165, 10), 0xffffff, [s * 0.211 - 0.012, 1.293, 0.571])); // 기본 눈의 반짝임
   if (!boots) for (const s of [-1, 1]) for (const x of [-0.045, 0.045]) p.push(part(new THREE.CapsuleGeometry(0.009, 0.045, 3, 6), lum(paw) < 90 ? mix(paw, 0xffffff, 0.3) : mix(paw, 0x5a3a2a, 0.35), [s * 0.19 + x, 0.125, 0.33], [-0.25, 0, 0])); // 발가락
-  if (tongue) p.push(part(ball(0.056), 0xf58a96, [0.035, 0.965, 0.575], [0.1, 0, 0.1], [1, 1.35, 0.4]), part(new THREE.CapsuleGeometry(0.006, 0.06, 3, 6), 0xd9687a, [0.036, 0.975, 0.6], [0.1, 0, 0.1])); // 메롱
+  if (tongue) p.push(part(ball(0.056, 20), 0xf58a96, [0, 0.945, 0.548], [0.35, 0, 0], [1, 1.2, 0.45]), part(new THREE.CapsuleGeometry(0.005, 0.035, 3, 6), 0xd9687a, [0, 0.94, 0.571], [0.35, 0, 0])); // 메롱. 입 선보다 뒤에 있어야 선과 겹쳐 보이지 않아요
   if (twinkle) for (const s of [-1, 1]) p.push(part(star4(0.05), 0xffffff, [s * 0.229 - 0.024, 1.292, 0.578], [-0.05, s * 0.2, 0]), part(star4(0.06), 0xfff3c4, [s * 0.36, 1.42, 0.5], [-0.3, s * 0.5, 0])); // 반짝반짝한 눈
   if (smile) p.push(part(new THREE.SphereGeometry(0.098, 22, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), 0x7d2f38, [0, 1.112, 0.55], [0.12, 0, 0], [1.05, 0.95, 0.42]), part(ball(0.05), 0xf28a94, [0, 1.047, 0.573], [0, 0, 0], [1.05, 0.6, 0.5])); // 활짝 웃는 입
   if (boots) for (const s of [-1, 1]) p.push(part(ball(0.185, 20), paw, [s * 0.2, 0.13, 0.2], [0, 0, 0], [1, 0.72, 1.25]), part(new THREE.CylinderGeometry(0.165, 0.155, 0.22, 24), paw, [s * 0.21, 0.24, 0.19]), part(new THREE.TorusGeometry(0.16, 0.042, 12, 28), paw, [s * 0.21, 0.35, 0.19], [Math.PI / 2, 0, 0])); // 장화

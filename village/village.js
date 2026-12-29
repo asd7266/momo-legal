@@ -1,7 +1,7 @@
 // 고양이 마을 3D 장면. 웹앱(main.js)과 릴스가 같이 써요.
 // 모든 움직임은 시간 t(초)만으로 정해져서, 같은 t면 언제나 같은 그림이 나와요.
 import * as THREE from "./three.min.js";
-import { curlEar, details, earGeo, foldEar, innerEar, loop, mix, shade, softHat, softScarf, tailParts, half, torbie } from "./plush.js";
+import { curlEar, details, earGeo, foldEar, innerEar, loop, lum, mix, shade, softHat, softScarf, tailParts, half, torbie } from "./plush.js";
 
 export const COATS = {
   danpung: { name: "단풍이", fur: 0xf0b27c, mark: 0xd9803f, kind: "tabby" },
@@ -101,7 +101,7 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
   for (const s of [-1, 1]) p.push(
     part(ball(punch && s > 0 ? 0.15 : 0.13, 12), paw, punch && s > 0 ? [0.5, 0.86, 0.5] : camera || pack || mug ? [s * 0.25, 0.56, 0.44] : [s * 0.38, 0.62, 0.2]),
     part(ball(0.16, 12), paw, [s * 0.19, 0.12, 0.14], [0, 0, 0], [1, 0.75, 1.25]),
-    ...(eyes ? [] : [part(new THREE.CapsuleGeometry(0.042, 0.075, 4, 8), (kind === "face" || kind === "eyeHeart" || kind === "half") && s > 0 ? 0xf4efe8 : ink, [s * 0.21, 1.25, 0.548], [-0.05, s * 0.35, 0], [1, 1, 0.6])]),
+    ...(eyes ? [] : [part(new THREE.CapsuleGeometry(0.042, 0.075, 4, 8), (kind === "face" || kind === "eyeHeart" || kind === "half") && s > 0 && lum(mark) < 90 ? 0xf4efe8 : ink, [s * 0.21, 1.25, 0.548], [-0.05, s * 0.35, 0], [1, 1, 0.6])]),
   );
   if (eyes) eyes.forEach((c, i) => { const s = i ? 1 : -1; p.push( // 눈동자 색. 화면에서 왼쪽, 오른쪽 차례예요
     ...(kind === "blush" ? [part(ball(0.1, 16), c, [s * 0.21, 1.25, 0.515], [-0.05, s * 0.35, 0], [1, 1.3, 0.6]), part(ball(0.032, 10), 0xffffff, [s * 0.215 - 0.025, 1.3, 0.572])] // 큰 눈의 반짝임
