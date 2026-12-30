@@ -33,7 +33,7 @@ export const foldEar = () => {
 export const innerEar = (fur) => ((fur & 255) - (fur >> 16) > 80 ? mix(fur, 0xffffff, 0.35) : lum(fur) < 90 ? mix(fur, 0xb07a80, 0.5) : mix(fur, 0xf29aa2, 0.55)); // 파란 귀는 분홍을 섞으면 보라로 보여서 연한 파랑으로
 
 // 몸 옆으로 나와서 앞에서도 보이는 꼬리. rings가 있으면 그 색 고리를 둘러요
-export function tailParts({ tail, long, puff = 0, rings }) {
+export function tailParts({ tail, long, puff = 0, rings, tip }) {
   const path = curve(long ? [[0.02, 0.47, -0.16], [0.34, 0.42, -0.6], [0.66, 0.5, -0.56], [0.86, 0.72, -0.46], [0.8, 1.0, -0.42], [0.92, 1.24, -0.42]]
     : [[0.02, 0.47, -0.16], [0.32, 0.42, -0.58], [0.6, 0.5, -0.54], [0.74, 0.74, -0.46], [0.68, 0.96, -0.42]]);
   const r = (u) => ((0.078 + 0.022 * u) + puff * Math.sin(Math.PI * Math.min(1, 0.12 + u * 0.8))) * Math.sqrt(1 - Math.max(0, (u - 0.91) / 0.09) ** 2); // 끝은 둥글게
@@ -41,6 +41,10 @@ export function tailParts({ tail, long, puff = 0, rings }) {
   if (rings !== undefined) for (const u of long ? [0.42, 0.53, 0.64, 0.75, 0.86] : [0.44, 0.58, 0.72, 0.86]) {
     const bit = curve([-0.03, -0.01, 0.01, 0.03].map((d) => path.getPointAt(Math.min(1, u + d)).toArray()));
     out.push(part(tube(bit, () => r(Math.min(u, 0.88)) + 0.006, 3), rings, [0, 0, 0]));
+  }
+  if (tip !== undefined) { // 꼬리 끝만 다른 색
+    const end = curve(Array.from({ length: 9 }, (_, i) => path.getPointAt(0.7 + 0.3 * i / 8).toArray()));
+    out.push(part(tube(end, (u) => r(0.7 + 0.3 * u) + 0.006, 20, 10), tip, [0, 0, 0]));
   }
   return out;
 }
@@ -106,10 +110,10 @@ export function half(fur, mark) {
 
 // 얼굴과 발, 댓글에 적힌 소품. cap은 얼굴 곡면에 둥근 색을 붙여요
 export function details(p, look, { cap, paw, fine, ink }) {
-  const { fur, kind, eyes, tongue, twinkle, boots, bowtie, mug, smile, magic, wings, ask, bread, starBag } = look, dark = lum(fur) < 90;
+  const { fur, kind, eyes, tongue, twinkle, boots, bowtie, mug, smile, magic, wings, ask, bread, starBag, bigEyes } = look, dark = lum(fur) < 90;
   if (!fine && !["nose", "moon", "mic", "calicoNose"].includes(kind)) p.push(part(ball(0.036), dark ? 0x9a7378 : mix(0xe58f92, fur, 0.12), [0, 1.172, 0.582], [0, 0, 0], [1.3, 0.8, 0.6])); // 코
   if (!["blush", "milk", "persian", "mic"].includes(kind)) for (const s of [-1, 1]) cap(0.608, [s * 0.7, -0.17, 0.72, 0.125], [0, 1.2, 0.02], [1.06, 0.93, 0.93], kind === "half" && s > 0 ? mix(look.mark, 0xff7f90, 0.2) : mix(kind === "torbie" || kind === "cheeseTabby" ? 0xfffaf2 : fur, 0xff7f90, dark ? 0.13 : 0.27)); // 볼
-  if (!eyes && !dark) for (const s of [-1, 1]) if (!(s > 0 && ["face", "eyeHeart", "half"].includes(kind) && lum(look.mark) < 90)) p.push(part(ball(0.0165, 10), 0xffffff, [s * 0.211 - 0.012, 1.293, 0.571])); // 기본 눈의 반짝임
+  if (!eyes && !dark && !bigEyes) for (const s of [-1, 1]) if (!(s > 0 && ["face", "eyeHeart", "half"].includes(kind) && lum(look.mark) < 90)) p.push(part(ball(0.0165, 10), 0xffffff, [s * 0.211 - 0.012, 1.293, 0.571])); // 기본 눈의 반짝임
   if (!boots) for (const s of [-1, 1]) for (const x of [-0.045, 0.045]) p.push(part(new THREE.CapsuleGeometry(0.009, 0.045, 3, 6), lum(paw) < 90 ? mix(paw, 0xffffff, 0.3) : mix(paw, 0x5a3a2a, 0.35), [s * 0.19 + x, 0.125, 0.33], [-0.25, 0, 0])); // 발가락
   if (tongue) p.push(part(ball(0.056, 20), 0xf58a96, [0, 0.945, 0.548], [0.35, 0, 0], [1, 1.2, 0.45]), part(new THREE.CapsuleGeometry(0.005, 0.035, 3, 6), 0xd9687a, [0, 0.94, 0.571], [0.35, 0, 0])); // 메롱. 입 선보다 뒤에 있어야 선과 겹쳐 보이지 않아요
   if (twinkle) for (const s of [-1, 1]) p.push(part(star4(0.05), 0xffffff, [s * 0.229 - 0.024, 1.292, 0.578], [-0.05, s * 0.2, 0]), part(star4(0.06), 0xfff3c4, [s * 0.36, 1.42, 0.5], [-0.3, s * 0.5, 0])); // 반짝반짝한 눈

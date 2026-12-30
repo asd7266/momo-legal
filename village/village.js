@@ -80,15 +80,15 @@ const rainbow = (geo, fur) => {
   }
   return geo;
 };
-export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true, tail = fur, eyes, camera, pack, punch, ushanka, churu, bell, boxers, long, magic, fox, darkEyes, paws, soft, mug, smile, curl, fold, plush, ...more }) { // plush: 이름표 단 고양이의 손질 (plush.js)
+export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true, tail = fur, eyes, camera, pack, punch, ushanka, churu, bell, boxers, long, magic, fox, darkEyes, paws, soft, mug, smile, curl, fold, plush, bigEyes, tip, ...more }) { // plush: 이름표 단 고양이의 손질 (plush.js)
   const ball = (r, s = 20) => new THREE.SphereGeometry(r, plush && s > 24 ? 34 : plush && s > 19 ? 28 : s, plush && s > 24 ? 24 : plush && s > 19 ? 18 : Math.round(s * 0.7));
-  const ear = (side) => (kind === "torbie" ? (side < 0 ? 0x7a5c42 : 0xb98149) : kind === "calico" || kind === "calicoNose" || kind === "caliby" ? (side < 0 ? 0xe3a167 : 0x4a4440) : kind === "curry" || kind === "ears" ? mark : kind === "persian" ? 0x6b4429 : (kind === "patch" || kind === "face" || kind === "half" || kind === "cheese") && side > 0 ? mark : fur);
+  const ear = (side) => (kind === "torbie" ? (side < 0 ? 0x7a5c42 : 0xb98149) : kind === "calico" || kind === "calicoNose" || kind === "caliby" ? (side < 0 ? 0xe3a167 : 0x4a4440) : kind === "curry" || kind === "ears" || kind === "parted" ? mark : kind === "persian" ? 0x6b4429 : (kind === "patch" || kind === "face" || kind === "half" || kind === "cheese") && side > 0 ? mark : fur);
   const paw = paws ?? (kind === "malinois" || kind === "milk" || kind === "persian" ? mark : fur);
   const fine = kind === "curry" || kind === "milk" || kind === "persian" || (eyes && !kind); // 코와 ㅅ자 입, 귀 안쪽까지 그리는 고양이. 호떡은 코와 입술이 카레색이에요
   const p = [
     part(ball(0.42), fur, [0, 0.48, 0], [0, 0, 0], [1, 1.1, 0.9]),
     part(ball(0.6, 26), fur, [0, 1.2, 0.02], [0, 0, 0], [1.06, 0.93, 0.93]),
-    ...(plush ? tailParts({ tail: kind === "persian" ? 0x6b4429 : tail, long, puff: kind === "persian" || kind === "fluffy" ? 0.075 : soft ? 0.045 : 0, rings: kind === "tiger" || kind === "caliby" || kind === "bengal" || kind === "torbie" || kind === "cheeseTabby" ? mark : undefined })
+    ...(plush ? tailParts({ tip, tail: kind === "persian" ? 0x6b4429 : tail, long, puff: kind === "persian" || kind === "fluffy" ? 0.075 : soft ? 0.045 : 0, rings: kind === "tiger" || kind === "caliby" || kind === "bengal" || kind === "torbie" || kind === "cheeseTabby" ? mark : undefined })
       : [part(long ? new THREE.CapsuleGeometry(0.075, 1, 4, 8, 14).translate(0, 0.275, 0) : new THREE.CapsuleGeometry(0.075, 0.45, 4, 8), tail, [0.12, 0.5, -0.5], [-0.7, 0, -0.35])]),
     ...(smile ? [] : fine ? [-1, 1].map((s) => part(new THREE.TorusGeometry(0.05, kind === "curry" ? 0.021 : 0.014, 6, 12, Math.PI * 0.85), kind === "curry" ? 0xe8980f : ink, [s * 0.049, 1.115, 0.578], [0.1, s * 0.08, Math.PI * (s < 0 ? 1.05 : 1.1)]))
       : kind === "mic" ? [-1, 1].map((s) => part(new THREE.TorusGeometry(0.066, 0.02, 8, 16, Math.PI), 0x1f1c1a, [s * 0.066, 1.1, 0.592], [0.08, s * 0.1, Math.PI])) // 3을 눕힌 모양 입
@@ -101,7 +101,8 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
   for (const s of [-1, 1]) p.push(
     part(ball(punch && s > 0 ? 0.15 : 0.13, 12), paw, punch && s > 0 ? [0.5, 0.86, 0.5] : camera || pack || mug ? [s * 0.25, 0.56, 0.44] : [s * 0.38, 0.62, 0.2]),
     part(ball(0.16, 12), paw, [s * 0.19, 0.12, 0.14], [0, 0, 0], [1, 0.75, 1.25]),
-    ...(eyes ? [] : [part(new THREE.CapsuleGeometry(0.042, 0.075, 4, 8), (kind === "face" || kind === "eyeHeart" || kind === "half") && s > 0 && lum(mark) < 90 ? 0xf4efe8 : ink, [s * 0.21, 1.25, 0.548], [-0.05, s * 0.35, 0], [1, 1, 0.6])]),
+    ...(eyes ? [] : bigEyes ? [part(ball(0.122, 22), 0x1f1c1a, [s * 0.225, 1.25, 0.505], [-0.05, s * 0.38, 0], [1, 1.12, 0.6]), part(ball(0.036, 12), 0xffffff, [s * 0.229 - 0.036, 1.305, 0.558]), part(ball(0.018, 10), 0xffffff, [s * 0.229 + 0.036, 1.205, s > 0 ? 0.562 : 0.577])] // 큰 눈망울
+      : [part(new THREE.CapsuleGeometry(0.042, 0.075, 4, 8), (kind === "face" || kind === "eyeHeart" || kind === "half") && s > 0 && lum(mark) < 90 ? 0xf4efe8 : ink, [s * 0.21, 1.25, 0.548], [-0.05, s * 0.35, 0], [1, 1, 0.6])]),
   );
   if (eyes) eyes.forEach((c, i) => { const s = i ? 1 : -1; p.push( // 눈동자 색. 화면에서 왼쪽, 오른쪽 차례예요
     ...(kind === "blush" ? [part(ball(0.1, 16), c, [s * 0.21, 1.25, 0.515], [-0.05, s * 0.35, 0], [1, 1.3, 0.6]), part(ball(0.032, 10), 0xffffff, [s * 0.215 - 0.025, 1.3, 0.572])] // 큰 눈의 반짝임
@@ -252,6 +253,8 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
     p.push(part(new THREE.CapsuleGeometry(0.026, 0.5, 4, 10), 0xffffff, [0.63, 0.78, 0.32], [0, 0, -0.62]), star(0.15, [0.82, 1.05, 0.3], [0, 0, -0.35]), part(ball(0.04, 12), pink, [0.76, 0.96, 0.33]));
   }
   if (kind === "dots") for (const s of DOT_BODY) cap(0.428, s, [0, 0.48, 0], [1, 1.1, 0.9]);
+  if (kind === "chin") { cap(0.613, [0, -0.62, 0.78, 0.5], [0, 1.2, 0.02], [1.06, 0.93, 0.93]); cap(0.43, [0, -0.05, 1, 0.72], [0, 0.48, 0], [1, 1.1, 0.9]); } // 턱과 배만 다른 색
+  if (kind === "parted") for (const s of [-1, 1]) for (const [x, y, z, size] of [[0.6, 0.75, 0.3, 0.6], [0.8, 0.5, -0.33, 0.87]]) cap(0.611, [s * x, y, z, size], [0, 1.2, 0.02], [1.06, 0.93, 0.93]); // 앞머리를 가운데에서 가른 것 같은 이마 무늬
   if (kind === "belly") cap(0.43, [0, -0.05, 1, 0.72], [0, 0.48, 0], [1, 1.1, 0.9]);
   if (kind === "nose") p.push(part(ball(0.055, 14), mark, [0, 1.175, 0.582], [0, 0, 0], [1.25, 0.85, 0.6])); // 코 색만
   if (kind === "moon") p.push(part(ball(0.055, 14), mark, [0, 1.175, 0.578], [0, 0, 0], [1.1, 0.9, 0.6])); // 코의 하얀 점
@@ -298,7 +301,7 @@ export function catGeometry({ fur, ink = 0x1f1c1a, mark, kind, sash, ears = true
   if (sash) p.push(part(new THREE.TorusGeometry(0.44, 0.055, 6, 26), 0xf4ead8, [0, 0.52, 0], [Math.PI / 2, 0.75, 0], [1, 0.92, 1.6]));
   if (plush) {
     if (!fox && !(kind === "malinois")) for (const s of fold ? [-1] : [-1, 1]) p.push(curl ? part(curlEar(earGeo(0.64).translate(0, 0, 0.117), s), innerEar(ear(s)), [s * 0.36, 1.76, 0], [0, 0, s * -0.34], [1, 1, 0.7]) : part(earGeo(0.64), innerEar(ear(s)), [s * (ushanka ? 0.4 : 0.352), ushanka ? 1.94 : 1.75, 0.082], [0, 0, s * -0.34], [1, 1, 0.7])); // 귀 안쪽
-    details(p, { fur, mark, kind, eyes, mug, smile, magic, ...more }, { cap, paw, fine, ink });
+    details(p, { fur, mark, kind, eyes, bigEyes, mug, smile, magic, ...more }, { cap, paw, fine, ink });
   }
   const cat = THREE.mergeGeometries(p), dyed = kind === "rainbow" ? rainbow(cat, fur) : cat;
   return plush ? shade(dyed) : dyed;
