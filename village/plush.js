@@ -46,6 +46,11 @@ export function tailParts({ tail, long, puff = 0, rings }) {
 }
 
 const slice = () => { const s = new THREE.Shape(); s.moveTo(-0.62, -0.56); s.lineTo(0.62, -0.56); s.quadraticCurveTo(0.72, -0.56, 0.72, -0.46); s.lineTo(0.72, 0.2); s.bezierCurveTo(0.98, 0.34, 0.9, 0.82, 0.56, 0.82); s.lineTo(-0.56, 0.82); s.bezierCurveTo(-0.9, 0.82, -0.98, 0.34, -0.72, 0.2); s.lineTo(-0.72, -0.46); s.quadraticCurveTo(-0.72, -0.56, -0.62, -0.56); return s; };
+const puffyStar = (r) => { // 끝이 둥근 별 쿠션
+  const at = (i, k = 1) => { const q = (i % 2 ? r * 0.58 : r) * k, a = Math.PI / 2 + (i * Math.PI) / 5; return [q * Math.cos(a), q * Math.sin(a)]; }, s = new THREE.Shape(), mid = (i) => at(i).map((v, k) => (v + at(i + 1)[k]) / 2);
+  s.moveTo(...mid(9)); for (let i = 0; i < 10; i++) s.quadraticCurveTo(...at(i, i % 2 ? 0.96 : 1.12), ...mid(i));
+  return new THREE.ExtrudeGeometry(s, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.035, bevelSegments: 6, curveSegments: 8 });
+};
 const star4 = (r) => { const s = new THREE.Shape(); for (let i = 0; i < 8; i++) { const q = i % 2 ? r * 0.3 : r, a = Math.PI / 2 + i * Math.PI / 4; s[i ? "lineTo" : "moveTo"](q * Math.cos(a), q * Math.sin(a)); } return new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: false }); };
 // 리본 한쪽. 매듭 쪽은 좁고 바깥은 둥글게 부풀어요
 export const loop = (side, len, r) => {
@@ -101,7 +106,7 @@ export function half(fur, mark) {
 
 // 얼굴과 발, 댓글에 적힌 소품. cap은 얼굴 곡면에 둥근 색을 붙여요
 export function details(p, look, { cap, paw, fine, ink }) {
-  const { fur, kind, eyes, tongue, twinkle, boots, bowtie, mug, smile, magic, wings, ask, bread } = look, dark = lum(fur) < 90;
+  const { fur, kind, eyes, tongue, twinkle, boots, bowtie, mug, smile, magic, wings, ask, bread, starBag } = look, dark = lum(fur) < 90;
   if (!fine && !["nose", "moon", "mic", "calicoNose"].includes(kind)) p.push(part(ball(0.036), dark ? 0x9a7378 : mix(0xe58f92, fur, 0.12), [0, 1.172, 0.582], [0, 0, 0], [1.3, 0.8, 0.6])); // 코
   if (!["blush", "milk", "persian", "mic"].includes(kind)) for (const s of [-1, 1]) cap(0.608, [s * 0.7, -0.17, 0.72, 0.125], [0, 1.2, 0.02], [1.06, 0.93, 0.93], kind === "half" && s > 0 ? mix(look.mark, 0xff7f90, 0.2) : mix(kind === "torbie" || kind === "cheeseTabby" ? 0xfffaf2 : fur, 0xff7f90, dark ? 0.13 : 0.27)); // 볼
   if (!eyes && !dark) for (const s of [-1, 1]) if (!(s > 0 && ["face", "eyeHeart", "half"].includes(kind) && lum(look.mark) < 90)) p.push(part(ball(0.0165, 10), 0xffffff, [s * 0.211 - 0.012, 1.293, 0.571])); // 기본 눈의 반짝임
@@ -116,6 +121,13 @@ export function details(p, look, { cap, paw, fine, ink }) {
     p.push(part(ball(1, 20), color, [s * (0.2 + (len / 2) * Math.sin(a)), y + (len / 2) * Math.cos(a), -0.3], [0, 0, -s * a], [0.13 + rim, len / 2 + 0.04 + rim, thick])); // 등의 하얀 날개. 눈밭과 밝은 털에 묻히지 않게 분홍 테두리를 둘러요
   if (bread) for (const [color, k, depth, z] of [[0xb8733a, 1, 0.12, -0.3], [0xfff0cc, 0.89, 0.15, -0.285]]) // 얼굴 둘레의 식빵 한 장. 갈색 테두리와 하얀 속살
     p.push(part(new THREE.ExtrudeGeometry(slice(), { depth, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 3, curveSegments: 14 }), color, [0, 1.27, z], [0, 0, 0], [k, k, 1]));
+  if (starBag) { // 어깨에서 허리로 엇갈려 멘 별 가방
+    const strap = Array.from({ length: 24 }, (_, i) => { const a = (i / 24) * Math.PI * 2, x = -0.8 * Math.cos(a), y = 0.12 - 0.5 * Math.cos(a), z = Math.sin(a), k = 1.03 / Math.hypot(x / 0.42, y / 0.462, z / 0.378); return [x * k, 0.48 + y * k, z * k]; });
+    p.push(part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(strap.map((v) => new THREE.Vector3(...v)), true), 72, 0.026, 8, true), 0x8a5a34, [0, 0, 0]));
+    const at = [-0.19, 0.5, 0.4], tilt = [0, -0.3, 0.12]; // 다리가 움직이는 높이(0.42 아래)에 많이 걸치면 걸을 때 비틀려요
+    p.push(part(puffyStar(0.165), 0xffcf3a, at, tilt));
+    for (const s of [-1, 1]) p.push(part(ball(0.016, 10), 0x5a3a1c, [at[0] - 0.024 + s * 0.04, at[1] + 0.01, at[2] + 0.079 + s * 0.012])); // 가방의 까만 눈
+  }
   if (ask) { // 배에 새긴 물음표와 머리 위에 뜬 물음표
     const belly = (u, v) => { const x = u * 0.4 - 0.13, y = 0.22 + v * 0.38; return [x, y, 0.378 * Math.sqrt(1 - (x / 0.42) ** 2 - ((y - 0.48) / 0.462) ** 2)]; };
     for (const [at, r] of [[belly, 0.031], [(u, v) => [u * 0.62, 1.86 + v * 0.58, 0.05], 0.05]]) {
