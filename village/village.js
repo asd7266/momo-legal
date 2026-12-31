@@ -668,10 +668,11 @@ export function createVillage({ tree: festive = false, places = [], residents: p
     }
     return out.slice(0, n);
   }
+  const openChairs = festive ? CHAIR_COLS : 0; // 해돋이 때 맨 앞줄은 놀러 온 사람 자리로 비워 둬요
   function hillSpots(n) {
-    const out = chairs.slice(0, n).map((c) => ({ x: c.x, z: c.z, rot: Math.PI, y: 0.52 }));
+    const out = chairs.slice(openChairs, openChairs + n).map((c) => ({ x: c.x, z: c.z, rot: Math.PI, y: 0.52 })), seated = out.length;
     for (let gap = 1.45; out.length < n; gap *= 0.85) {
-      out.length = Math.min(n, chairs.length);
+      out.length = seated;
       for (let row = 0; out.length < n; row++) {
         const z = HILL.z + 5.6 + row * gap, cols = 11 + row;
         if (z > WORLD_R - 4) break;
@@ -873,7 +874,7 @@ export function createVillage({ tree: festive = false, places = [], residents: p
 
   return {
     setDoor, setChairs, lightWindows, setMomo: (p) => { momoPose = p; }, houses,
-    setSun, scene, ground, chairs, sign, obstacles, quiet, momo, setCount, setSunrise, update, catMatrix,
+    setSun, scene, ground, chairs, openChairs, sign, obstacles, quiet, momo, setCount, setSunrise, update, catMatrix,
     snow, catMesh: (id) => addCat(coatGeo[id]),
     addVisitor: ({ name, look }) => ({ ...dress(name, look, 0, true), ring: addRing() }), takeOff,
     setGuests, takeGuest: (i) => { guests[i].taken = true; guests[i].now = null; return guests[i].mesh; }, get guests() { return guests; },

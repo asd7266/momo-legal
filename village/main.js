@@ -6,7 +6,7 @@ import { createCozy, PLACES } from "./cozy.js";
 import { readGuests } from "./guests.js";
 import { createSound } from "./sound.js";
 import { BASIC, createMyCat, fromHash, myHash } from "./mycat.js";
-import { clockText, gatherAt, nextSky, sunAt } from "./clock.js";
+import { SUNRISE, clockText, gatherAt, nextSky, sunAt } from "./clock.js";
 import { boxOf, createPost, takeKey } from "./post.js";
 import { createAppSign } from "./app.js";
 import { createPhoto } from "./photo.js";
@@ -191,11 +191,11 @@ function walkTo(e) {
   mark.position.set(hit.point.x, hit.point.y + 0.08, hit.point.z); mark.visible = true;
 }
 
-const hillSeat = (c) => ({ x: c.x, z: c.z, y: 0.52, rot: Math.PI, out: [c.x, c.z + 1.1], up: 1.4, pitch: 0.16, label: "의자에 앉기" });
+const hillSeat = (c) => ({ x: c.x, z: c.z, y: 0.52, rot: Math.PI, out: [c.x, c.z + 1.1], up: 1.4, pitch: 0.16, label: "의자에 앉기", ...(village.gathered && { pitch: 0.5, dist: 10, up: 0.6 }) }); // 다 모였을 때는 뒷줄 머리 위에서 봐요
 function nearestSeat() {
   let best = null, near = Infinity;
   const look = (s, d) => { if (d < near) { near = d; best = s; } };
-  village.chairs.forEach((c, i) => { const d = Math.hypot(c.x - me.x, c.z - me.z); if (d < 2.6 && !(village.gathered && i < village.count)) look(hillSeat(c), d); }); // 주민이 앉은 의자는 빼요
+  village.chairs.forEach((c, i) => { const d = Math.hypot(c.x - me.x, c.z - me.z); if (d < 2.6 && !(village.gathered && i >= village.openChairs && i < village.openChairs + village.count)) look(hillSeat(c), d); }); // 주민이 앉은 의자는 빼요
   for (const s of cozy.seats) { if (s.move) s.move(last); const c = s.near ?? ((s.reach && s.view) || s); if (Math.hypot(c.x - me.x, c.z - me.z) < (s.near?.r ?? s.reach ?? 2.2)) look(s, Math.hypot(s.x - me.x, s.z - me.z)); }
   return best;
 }
@@ -205,22 +205,32 @@ function standUp() {
 }
 $("sit").addEventListener("click", () => {
   if (me.sitting) { standUp(); return; }
-  const s = nearestSeat(); if (!s) return;
+  const s = nearestSeat(); if (s) sitOn(s);
+});
+function sitOn(s) {
   if (s.begin) { const t = calm ? 2 : last; s.begin(t, calm); s.move?.(t); }
   Object.assign(me, { x: s.x, z: s.z, rot: s.rot, sitting: s, goal: null }); mark.visible = false;
   yaw = s.view ? (s.move ? yaw : s.rot + 0.45) : s.rot + Math.PI; pitch = s.pitch ?? 0.34; if (s.dist) dist = s.dist; // 볼거리에서는 고양이 얼굴이 보이게 맞은편에서 봐요
-});
+}
 
 // 구경하기: 고른 곳으로 바로 가요
-function go(p) {
+function go(p, seat) {
   $("places").close(); $("fade").classList.add("on");
   setTimeout(() => {
     standUp(); if (orbit) { orbit = null; label("view", "트리 보기"); }
     const [x, z] = p.stand, rot = Math.atan2(p.x - x, p.z - z);
     Object.assign(me, { x, z, rot, goal: null }); mark.visible = false; yaw = rot + Math.PI; pitch = 0.42; dist = 13; eye.set(0, 0, 0); // 0이면 카메라가 바로 옮겨 가요
+    if (seat) sitOn(seat);
     $("fade").classList.remove("on");
   }, calm ? 0 : 280);
 }
+// 해돋이 아침: 모두 언덕에 있을 때 비워 둔 맨 앞줄로 바로 가서 앉아요. 다른 사람이 앉은 자리는 피해요
+$("hill").addEventListener("click", () => {
+  const open = village.chairs.slice(0, village.openChairs), empty = open.filter((c) => [...visitors.values()].every((v) => Math.hypot(v.x - c.x, v.z - c.z) > 0.8)), from = empty.length ? empty : open;
+  const c = from.sort((a, b) => Math.abs(a.x) - Math.abs(b.x))[Math.floor(Math.random() * Math.min(4, from.length))]; // 가운데 가까운 네 자리 중 하나
+  go({ x: c.x, z: c.z - 1, stand: [c.x, c.z] }, hillSeat(c));
+});
+const farFromHill = () => village.gathered && !!me.mesh && !orbit && !me.sitting && Math.hypot(me.x, me.z + 34) > 14;
 for (const p of PLACES) {
   const b = document.createElement("button"), n = document.createElement("strong"), s = document.createElement("span");
   b.type = "button"; n.textContent = p.name; s.textContent = p.text; b.append(n, s); b.addEventListener("click", () => go(p)); $("list").append(b);
@@ -467,6 +477,8 @@ function frame(ms) {
   if (go !== skyLabel) { skyLabel = go; $("sky").title = go; $("sky").setAttribute("aria-label", go); }
   $("sky").classList.toggle("day", sun.alt > -3);
   if (hintUntil && ms > hintUntil) { hintUntil = 0; $("hint").textContent = ""; }
+  const toHill = farFromHill();
+  if ($("hill").hidden === toHill) { $("hill").hidden = !toHill; if (toHill) say(now < SUNRISE ? "다들 언덕에서 해를 기다리고 있어요." : "다들 언덕에서 해를 보고 있어요."); }
   let walking = false;
   if (me.mesh) {
     if (keys.size || me.sitting?.over?.(calm ? 2 : t)) standUp(); // 눈썰매는 다 내려가면 저절로 내려요
