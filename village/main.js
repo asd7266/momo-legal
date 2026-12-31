@@ -8,6 +8,7 @@ import { createSound } from "./sound.js";
 import { BASIC, createMyCat, fromHash, myHash } from "./mycat.js";
 import { clockText, gatherAt, nextSky, sunAt } from "./clock.js";
 import { boxOf, createPost, takeKey } from "./post.js";
+import { createAppSign } from "./app.js";
 import { createPhoto } from "./photo.js";
 import { createTogether, EVERY, MOODS, MOVES, roomOf, SAYS } from "./together.js";
 import { addWish, CAT_WISHES, countVisit, isMine, loadWishes, MAX_BODY, read, removeWish, reportWish } from "./wishes.js";
@@ -140,6 +141,7 @@ function walkAs(mesh, name, code) {
   $("intro").hidden = true; $("bottom").hidden = $("sky").hidden = false; say(post.canWrite ? "빨간 우편함을 누르면 편지를 넣을 수 있어요." : "바닥을 누르면 걸어가요. 밀면 둘러봐요.");
 }
 const post = film ? null : createPost({ village, friend, faces, share, say: (t) => say(t), now: () => Date.now() + start });
+const appSign = film ? null : createAppSign(village);
 if (!film) createMyCat(portrait, (cat) => { village.setGuests([...company(), cat]); walkAs(village.takeGuest(company().length), cat.name, myHash().slice(5, 9)); asMine = true; post.made(); });
 
 // 친구 부르기: 내가 만든 고양이로 걷고 있으면 링크에 담아 보내요
@@ -177,7 +179,7 @@ addEventListener("blur", () => keys.clear());
 
 function tap(e) {
   const w = tree.pick(camera, e.clientX, e.clientY, innerWidth, innerHeight);
-  if (w) openWish(w.id); else if (!orbit && post.mesh && hits(e, post.mesh)) post.tap(); else if (!orbit) walkTo(e);
+  if (w) openWish(w.id); else if (!orbit && post.mesh && hits(e, post.mesh)) post.tap(); else if (!orbit && hits(e, appSign.mesh)) appSign.open(); else if (!orbit) walkTo(e);
 }
 function hits(e, mesh) {
   ray.setFromCamera(pt.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2), camera);

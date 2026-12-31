@@ -7,10 +7,10 @@ export const COATS = {
   danpung: { name: "단풍이", fur: 0xf0b27c, mark: 0xd9803f, kind: "tabby" },
   gureum: { name: "구름이", fur: 0xf6f4f0 },
   bomi: { name: "봄이", fur: 0xf7f1e9, kind: "calico" },
-  saechim: { name: "새침이", fur: 0x3a3633, ink: 0xf4efe8 },
+  saechim: { name: "깜이", fur: 0x3a3633, ink: 0xf4efe8 },
   byeori: { name: "별이", fur: 0xcfd2ea, mark: 0xffe9a8, kind: "star" },
   hodu: { name: "호두", fur: 0xb0845c },
-  kkabul: { name: "까불이", fur: 0xc9c8ce, mark: 0x9a99a3, kind: "tabby" },
+  kkabul: { name: "시루", fur: 0xc9c8ce, mark: 0x9a99a3, kind: "tabby" },
 };
 const COAT_IDS = Object.keys(COATS);
 export const MOMO = { fur: 0x6b6e73, mark: 0xfbfaf8, kind: "stripe", sash: true, ears: false };

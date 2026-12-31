@@ -9,10 +9,10 @@ export const CAT_WISHES = [
   ["danpung", "단풍이", "귤 까 주는 사람이 많아지게 해 주세요."],
   ["gureum", "구름이", "다들 조금만 더 푹 잤으면 좋겠어요."],
   ["bomi", "봄이", "봄이 오면 제일 먼저 나한테 알려 주세요."],
-  ["saechim", "새침이", "딱히 바라는 건 없는데. 네 소원이나 이루어지든가."],
+  ["saechim", "깜이", "딱히 바라는 건 없는데. 네 소원이나 이루어지든가."],
   ["byeori", "별이", "소원 빌 별이 모자라지 않게 해 주세요."],
   ["hodu", "호두", "할 일을 다 못 해도 스스로를 너무 혼내지 않기를 바랍니다."],
-  ["kkabul", "까불이", "트리에 올라가도 안 혼나게 해 주세요!"],
+  ["kkabul", "시루", "트리에 올라가도 안 혼나게 해 주세요!"],
 ].map(([id, name, body]) => ({ id: `cat-${id}`, name, body, cat: true }));
 
 export const read = (key, empty) => { try { return JSON.parse(localStorage.getItem(key)) ?? empty; } catch { return empty; } };
