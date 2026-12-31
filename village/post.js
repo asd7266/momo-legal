@@ -6,6 +6,14 @@ import { SUNRISE } from "./clock.js";
 import { call, local, read, write } from "./wishes.js";
 import { fromHash, myHash, saveHash } from "./mycat.js";
 
+// 새해 첫 달에 우편함을 열면 맨 위에 보이는 이장님 편지. 화면에만 있고 서버에는 없어요. 편지 수에도 넣지 않아요
+const MAYOR = `새해 첫 편지는 내가 쓰고 싶었어.
+
+작년에 힘든 날도 있었을 텐데, 여기까지 오느라 고생했어. 올해는 잘하려고 너무 애쓰지 마. 밥 잘 먹고 잠 잘 자면 그걸로 됐어.
+
+심심하면 또 와. 불 켜 놓을게.`;
+const MAYOR_UNTIL = SUNRISE + 31 * 864e5;
+
 const $ = (id) => document.getElementById(id);
 const UUID = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
 export const boxOf = (hash) => new RegExp(`&box=(${UUID})$`).exec(hash)?.[1] ?? null;
@@ -60,6 +68,10 @@ export function createPost({ village, friend, faces, share, say, now }) {
     }
     li.append(p, foot); return li;
   }
+  function mayorCard() {
+    const li = document.createElement("li"), p = document.createElement("p"), foot = document.createElement("div"), who = document.createElement("span");
+    p.textContent = MAYOR; who.textContent = "이장 모모가 우편함 주인 모두에게"; foot.style.minHeight = "44px"; foot.append(who); li.append(p, foot); return li;
+  }
   function catChoice([value, name, face], i) {
     const l = document.createElement("label"), r = document.createElement("input"), cv = document.createElement("canvas"), n = document.createElement("span");
     r.type = "radio"; r.name = "boxCat"; r.value = value; r.checked = !i; n.textContent = name;
@@ -79,9 +91,10 @@ export function createPost({ village, friend, faces, share, say, now }) {
     $("boxCount").textContent = "편지를 세고 있어요";
     try {
       const d = await store.open(box, now());
-      $("boxCount").textContent = d.count ? `편지 ${d.count}통이 왔어요` : "아직 편지가 없어요";
+      const mayor = d.letters && now() < MAYOR_UNTIL;
+      $("boxCount").textContent = d.count ? `편지 ${d.count}통이 왔어요` : mayor ? "이장님 편지가 와 있어요" : "아직 편지가 없어요";
       $("boxWhen").textContent = d.letters ? "해가 떠서 우편함이 열렸어요." : "1월 1일 아침 7시 47분, 해돋이에 열려요. 그 전에는 나도 못 읽어요.";
-      if (d.letters) $("letters").replaceChildren(...d.letters.map((l) => letterCard(l, box)));
+      if (d.letters) $("letters").replaceChildren(...(mayor ? [mayorCard()] : []), ...d.letters.map((l) => letterCard(l, box)));
     } catch (e) { $("boxCount").textContent = "우편함을 못 열었어요"; oops("boxOops", e); }
   }
   $("mybox").addEventListener("click", show); $("boxStart").addEventListener("click", show);
