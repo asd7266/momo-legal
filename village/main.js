@@ -94,7 +94,7 @@ function showGuests() {
   if (!guests.length) return;
   const invited = guests.filter((g) => !g.resident).length;
   village.setGuests(company()); $("who").textContent = [$("who").textContent, invited && `초대 고양이 ${invited}마리`].filter(Boolean).join(", ");
-  guests.forEach((g, i) => { const face = portrait(village.guests[i].mesh.geometry); faces.push([`#cat=guest-${encodeURIComponent(g.name)}`, g.name, face]); coatChoice("guests", `guest:${i}`, g.name, face); }); $("guests").hidden = false;
+  guests.forEach((g, i) => { const face = portrait(village.guests[i].mesh.geometry); faces.push([`#cat=guest-${encodeURIComponent(g.code)}`, g.name, face]); coatChoice("guests", `guest:${i}`, g.name, face); }); $("guests").hidden = false;
 }
 
 // 고를 고양이의 얼굴 사진. 마을 화면에 한 장씩 그린 다음 바로 옮겨 담아요
@@ -131,7 +131,7 @@ $("intro").addEventListener("submit", (e) => {
   e.preventDefault();
   const coat = new FormData(e.target).get("coat");
   const i = coat.startsWith("guest:") ? Number(coat.slice(6)) : -1;
-  walkAs(i < 0 ? village.catMesh(coat) : village.takeGuest(i), i < 0 ? COATS[coat].name : guests[i].name, i < 0 ? `coat-${coat}` : `guest-${guests[i].name}`);
+  walkAs(i < 0 ? village.catMesh(coat) : village.takeGuest(i), i < 0 ? COATS[coat].name : guests[i].name, i < 0 ? `coat-${coat}` : `guest-${guests[i].code}`);
 });
 let asMine = false;
 function walkAs(mesh, name, code) {

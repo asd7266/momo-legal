@@ -32,7 +32,8 @@ export function readGuests(raw) {
     const p = problem(g) ?? (guests.length >= MAX_GUESTS ? `${MAX_GUESTS}마리까지예요` : null);
     if (p) { errors.push(`${i + 1}번째 고양이(${g?.name ?? "이름 없음"}): ${p}`); return; }
     const kind = PATTERNS[g.pattern];
-    guests.push({ name: g.name.trim(), resident: g.resident === true, spot: g.spot, tree: g.tree === true, css: g.fur, look: {
+    const name = g.name.trim(), same = guests.filter((o) => o.name === name).length;
+    guests.push({ name, code: same ? `${name} ${same + 1}` : name, /* 링크용. 이름이 같아도 서로 구별해요 */ resident: g.resident === true, spot: g.spot, tree: g.tree === true, css: g.fur, look: {
       fur: num(g.fur), kind, tail: num(g.tail ?? g.fur), mark: kind && g.patternColor ? num(g.patternColor) : undefined,
       eyes: g.eyes?.map(num), scarf: g.scarf && num(g.scarf), camera: g.camera, pack: g.pack, punch: g.punch, ushanka: g.ushanka, churu: g.churu, short: g.short, long: g.long, bell: g.bell, boxers: g.boxers, magic: g.magic, fox: g.fox, darkEyes: g.darkEyes, soft: g.soft, tongue: g.tongue, twinkle: g.twinkle, smile: g.smile, mug: g.mug, boots: g.boots, bowtie: g.bowtie, curl: g.curl, wings: g.wings, fold: g.fold, ask: g.ask, bread: g.bread, starBag: g.starBag, bigEyes: g.bigEyes, tip: g.tip && num(g.tip), plush: true, paws: g.paws && num(g.paws), hat: g.hat, ink: bright(g.fur) < 90 ? 0xf4efe8 : undefined, // 어두운 고양이는 눈이 밝아야 보여요
     } });

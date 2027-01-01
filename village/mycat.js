@@ -19,7 +19,7 @@ export function fromHash(hash, guests = []) {
   const m = /^#cat=(coat|guest)-([^&]+)(&|$)/.exec(hash);
   if (!m) { const c = picks(hash); return c && toCat(c); }
   if (m[1] === "coat") return Object.hasOwn(BASIC, m[2]) ? { name: BASIC[m[2]].name, look: BASIC[m[2]] } : null;
-  try { const name = decodeURIComponent(m[2]); return guests.find((g) => g.name === name) ?? toCat({ ...FIRST, name }); } catch { return null; } // 잘린 링크
+  try { const name = decodeURIComponent(m[2]); return guests.find((g) => (g.code ?? g.name) === name) ?? toCat({ ...FIRST, name }); } catch { return null; } // 잘린 링크
 }
 function picks(hash) {
   const m = /^#cat=(\d{4})-([^&]+)(&|$)/.exec(hash); if (!m) return null; // & 뒤에는 우편함 번호가 올 수 있어요 (post.js)

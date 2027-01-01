@@ -19,7 +19,7 @@ export function catOf(code, guests) {
   if (typeof code !== "string") return null;
   if (/^\d{4}$/.test(code)) return fromHash(`#cat=${code}-${encodeURIComponent(STRANGER)}`);
   if (code.startsWith("coat-")) { const id = code.slice(5); return Object.hasOwn(COATS, id) ? { name: COATS[id].name, look: COATS[id] } : null; }
-  return code.startsWith("guest-") ? guests.find((g) => g.name === code.slice(6)) ?? null : null;
+  return code.startsWith("guest-") ? guests.find((g) => (g.code ?? g.name) === code.slice(6)) ?? null : null;
 }
 // 누구나 아무 값이나 보낼 수 있으니 받은 것은 모두 확인해요
 const num = (v, max) => Number.isFinite(v) && Math.abs(v) <= max, pick = (v, list) => (Number.isInteger(v) && v >= 0 && v < list.length ? v : null);
